@@ -2,6 +2,49 @@
 
 Newest month at the top. Written by the monthly price agent.
 
+## 2026-12-01
+
+**Prices.** Hard drives eased a little. The Seagate Exos X20 18 TB drive fell
+from $792.00 to $719.00 ($39.94 per TB, lowest in-stock new offer at Amazon US).
+DatacenterDisk's matched-listing index shows hard drives about -0.9% over 30
+days and LTO media about -0.5%, with upward pressure still expected while AI
+data centers absorb supply. The HPE LTO-9 library drive kit (R6Q75A) is now
+priced from CDW at $11,792.99 (the CCNY Tech listing could not be reached).
+Electricity: 13.91 cents per kWh (EIA, 12 months to September 2026, was 13.87
+cents from a secondary source). Unchanged: Supermicro 60-bay enclosure
+($5,800.74, still out of stock), Dell R760xs ($15,956.82), Wasabi ($7.99 per TB
+per month), Amazon S3 and Azure. Not reachable this month, kept at last value:
+LTO cartridge and LTO-8/LTO-10 drive prices (TapeBackup.org), HPE MSL6480
+modules (LTO World), Google Cloud Storage (page could not be read cleanly).
+No new Backblaze drive stats since Q2 2026 (failure rate stays 1.41%).
+Sources: [MaxMyBuild Exos X20](https://www.maxmybuild.com/storage/hard-drives/seagate-exos-x20/18tb),
+[DatacenterDisk HDD trends](https://datacenterdisk.com/trends/hdd),
+[DatacenterDisk LTO trends](https://datacenterdisk.com/trends/lto),
+[CDW R6Q75A](https://www.cdw.com/product/hpe-storeever-msl-45000-drive-upgrade-kit-tape-library-drive-module-lto/6989836),
+[EIA Table 5.3](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?+t=epmt_5_3),
+[Wasabi pricing notice](https://docs.wasabi.com/docs/may-2026-wasabi-pricing),
+[CloudBurn S3](https://cloudburn.io/blog/amazon-s3-pricing),
+[N2WS Azure](https://n2ws.com/blog/microsoft-azure-cloud-services/azure-storage-costs)
+
+**Complete surveillance systems.** Average rose from $242.20 to $269.09 per TB
+of raw disk (8 systems, was 6). Added: Milestone Husky IVO 700R 48 TB at CDW
+($21,339.99), Milestone Husky IVO 1800R 144 TB at CDW ($29,400.00) and Hanwha
+Wisenet WAVE WRR-P-S204W 144 TB at CDW-G ($24,604.33). Dropped: BCDVideo
+BCD226X-EVS 288 TB (SHI shows only MSRP, no selling price, for a second month;
+no other US reseller with a price found). Price changes: BCDVideo BCD104-EVS
+48 TB $10,434.98 to $10,729.95 (Aztek); Milestone Husky IVO 350R 24 TB $5,447.99
+to $5,849.99 (CDW). Unchanged: Hanwha WRR-P-S202L1 48 TB (CDW now lists it as
+discontinued), Avigilon AI NVR 2 Premium 160 TB (CDW-G: contact sales). Held
+for review: BCDVideo BCD228X-PVS 528 TB, SHI listing unreachable for a second
+month, last confirmed price from October kept. No Genetec Streamvault with a
+published US price was found (CDW listings discontinued or unpriced).
+
+**Market news.** Tom's Hardware and others report enterprise hard drive supply
+sold out into 2027 and enterprise SSDs costing many times more per TB than hard
+drives; tape coverage notes Fujifilm's 40 TB LTO-10 cartridge selling for about
+$494. [Tom's Hardware](https://tomshardware.com/pc-components/ssds/enterprise-ssds-now-cost-18-times-more-than-hard-drives-per-terabyte),
+[PBX Science](https://pbxscience.com/tape-is-back-in-the-spotlight-fujifilms-40tb-lto-10-cartridge-now-sells-for-about-494/)
+
 ## 2026-11-01
 
 **Prices.** Mostly steady. The Seagate Exos X20 18 TB drive rose from $764.90
