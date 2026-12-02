@@ -45,6 +45,7 @@
   .up{color:var(--red);font-weight:700}.down{color:var(--green);font-weight:700}
   .chartcard{padding:16px 18px}
   .chartopts{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;margin-bottom:10px}
+  #pick{font:600 15px var(--font-body);padding:9px 12px;border-radius:8px;border:1.5px solid var(--forest);background:#fff;color:var(--ink);min-width:420px;max-width:100%}
   .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px}
   .legend label{display:flex;align-items:center;gap:7px;cursor:pointer}
   .legend .sw{width:14px;height:14px;border-radius:3px;display:inline-block}
@@ -101,22 +102,27 @@
   <div class="card chartcard" id="chartCard" hidden>
     <div class="chartopts">
       <div class="group">
-        <label class="title">Chart shows</label>
+        <label class="title" for="pick">Pick a price to chart</label>
+        <select id="pick"></select>
+      </div>
+      <div class="group">
+        <label class="title">Show it as</label>
         <div class="btns" id="modes">
           <button data-mode="usd" aria-pressed="true">Prices</button>
           <button data-mode="pct">Percent change from start</button>
         </div>
       </div>
     </div>
+    <h2 id="chartTitle" style="font:700 18px var(--font-body);margin:6px 0 2px"></h2>
+    <p id="chartSub" style="margin:0 0 6px;color:var(--muted);font-size:14px"></p>
     <div id="chart"></div>
-    <div class="legend" id="legend"></div>
   </div>
 
   <p class="note">
     Each column in the spreadsheet is one price check. The <b>Change</b> column compares the first and last check in the time period you picked (red = price went up, green = price went down).
     A grey dash means that item was not tracked yet on that date, or its source could not be read that day.
     Complete hard drive systems and cloud services are shown by number, the same way as on the website calculator.
-    Tip: when items with very different prices are on one chart (for example a $75 tape cartridge and a $23,000 tape drive), switch to <b>Percent change from start</b> so every line can be compared.
+    In <b>Chart</b> view, pick a group with the buttons at the top, then pick one price from the <b>Pick a price to chart</b> list to see how it moved over time.
     This page updates by itself after each monthly price check.
   </p>
 </main>
@@ -135,7 +141,7 @@
     {id:'other', name:'Power and other'},
     {id:'all', name:'Everything'}
   ];
-  const state = {cat:'hdd', months:0, view:'table', mode:'usd', hidden:{}};
+  const state = {cat:'hdd', months:0, view:'table', mode:'usd', pick:null};
   let dates=[], items=[], modelCol=null;
 
   function parseCSV(text){
@@ -224,55 +230,62 @@
     document.getElementById('tableWrap').innerHTML=h;
   }
 
+  function fillPick(){
+    const sel=document.getElementById('pick');
+    const its=catItems();
+    if(!its.find(it=>it.key===state.pick)) state.pick=(its[0]||{}).key;
+    let h='';
+    if(state.cat==='all'){
+      CATS.filter(c=>c.id!=='all').forEach(c=>{ const g=items.filter(it=>it.cat===c.id); if(!g.length) return;
+        h+='<optgroup label="'+c.name+'">'+g.map(it=>'<option value="'+it.key+'">'+it.label+'</option>').join('')+'</optgroup>'; });
+    } else h=its.map(it=>'<option value="'+it.key+'">'+it.label+'</option>').join('');
+    sel.innerHTML=h; sel.value=state.pick;
+    sel.onchange=()=>{ state.pick=sel.value; renderChart(); };
+  }
+
   function renderChart(){
+    fillPick();
     const idx=visibleIdx();
-    const its=catItems().filter(it=>it.kind!=='num' || state.mode==='pct');
-    const colorOf={}; its.forEach((it,i)=>colorOf[it.key]=COLORS[i%COLORS.length]);
-    const shown=its.filter(it=>!state.hidden[it.key]);
-    const series=shown.map(it=>{
-      const pts=idx.map(i=>({d:dates[i],v:it.vals[i]})).filter(p=>p.v!==null);
-      if(state.mode==='pct'&&pts.length){ const b=pts[0].v; pts.forEach(p=>{p.raw=p.v; p.v=b?(p.v-b)/b*100:0;}); }
-      else pts.forEach(p=>p.raw=p.v);
-      return {it,pts,color:colorOf[it.key]};
-    }).filter(s=>s.pts.length);
-
-    // legend
-    let lg='<div class="actions"><button id="allOn">Show all lines</button><button id="allOff">Hide all lines</button></div>';
-    its.forEach(it=>{ lg+='<label><input type="checkbox" data-k="'+it.key+'" '+(state.hidden[it.key]?'':'checked')+'><span class="sw" style="background:'+colorOf[it.key]+'"></span>'+it.label+'</label>'; });
-    const L=document.getElementById('legend'); L.innerHTML=lg;
-    L.querySelectorAll('input').forEach(cb=>cb.onchange=()=>{ state.hidden[cb.dataset.k]=!cb.checked; renderChart(); });
-    L.querySelector('#allOn').onclick=()=>{ its.forEach(it=>delete state.hidden[it.key]); renderChart(); };
-    L.querySelector('#allOff').onclick=()=>{ its.forEach(it=>state.hidden[it.key]=true); renderChart(); };
-
+    const it=items.find(x=>x.key===state.pick);
     const box=document.getElementById('chart');
-    if(!series.length){ box.innerHTML='<div class="empty">No lines to show. Tick at least one item below.</div>'; return; }
-    const W=Math.max(box.clientWidth||900,600), H=420, m={l:90,r:24,t:16,b:44};
+    if(!it){ box.innerHTML='<div class="empty">No prices in this group.</div>'; return; }
+    const pts=idx.map(i=>({d:dates[i],raw:it.vals[i]})).filter(p=>p.raw!==null);
+    document.getElementById('chartTitle').textContent=it.label;
+    if(!pts.length){ document.getElementById('chartSub').textContent=''; box.innerHTML='<div class="empty">This price was not tracked during the time period you picked.</div>'; return; }
+    const base=pts[0].raw;
+    pts.forEach(p=>p.v= state.mode==='pct' ? (base?(p.raw-base)/base*100:0) : p.raw);
+    const first=pts[0], last=pts[pts.length-1];
+    const ch= base ? (last.raw-base)/base*100 : 0;
+    document.getElementById('chartSub').innerHTML='From '+fmt(first.raw,it.kind)+' on '+dlabel(first.d)+' to '+fmt(last.raw,it.kind)+' on '+dlabel(last.d)+': '+
+      (Math.abs(ch)<0.005?'no change':'<span class="'+(ch>0?'up':'down')+'">'+(ch>0?'▲ up ':'▼ down ')+Math.abs(ch).toFixed(1)+'%</span>');
+    const W=Math.max(box.clientWidth||900,600), H=400, m={l:90,r:40,t:34,b:44};
     const t0=new Date(dates[idx[0]]+'T12:00:00').getTime(), t1=new Date(dates[idx[idx.length-1]]+'T12:00:00').getTime();
     const span=Math.max(t1-t0,86400000);
-    let lo=Infinity, hi=-Infinity; series.forEach(s=>s.pts.forEach(p=>{lo=Math.min(lo,p.v);hi=Math.max(hi,p.v);}));
-    if(state.mode==='usd') lo=Math.min(0,lo);
-    if(hi===lo){ hi+=Math.abs(hi||1)*0.1; lo-=Math.abs(lo||1)*0.1; }
-    const pad=(hi-lo)*0.08; hi+=pad; if(state.mode==='pct') lo-=pad;
+    let lo=Math.min(...pts.map(p=>p.v)), hi=Math.max(...pts.map(p=>p.v));
+    if(hi===lo){ const d=Math.abs(hi)*0.1||1; hi+=d; lo-=d; }
+    const pad=(hi-lo)*0.15; hi+=pad; lo-=pad; if(state.mode==='usd'&&lo<0&&Math.min(...pts.map(p=>p.v))>=0) lo=0;
     const x=t=>m.l+(t-t0)/span*(W-m.l-m.r), y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
-    const ticks=niceTicks(lo,hi,6);
-    const yl=v=> state.mode==='pct' ? (v>0?'+':'')+v.toFixed(Math.abs(hi-lo)<5?1:0)+'%' : (series.every(s=>s.it.kind==='pct')?(v*100).toFixed(1)+'%': '$'+(Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):(+v.toFixed(2)).toLocaleString('en-US')));
-    let s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="Price chart">';
-    ticks.forEach(v=>{ s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#9aa8a1':'#e6e9e3')+'"/><text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="#5b6b64">'+yl(v)+'</text>'; });
+    const yl=v=> state.mode==='pct' ? (v>0?'+':'')+(+v.toFixed(1))+'%' : fmt(v,it.kind==='num'?'num':it.kind).replace(/\.00$/,'');
+    let s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="'+it.label+' over time">';
+    niceTicks(lo,hi,5).forEach(v=>{ s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e6e9e3"/><text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="#5b6b64">'+yl(v)+'</text>'; });
     const used=[]; idx.forEach(i=>{ const xx=x(new Date(dates[i]+'T12:00:00').getTime()); if(used.length&&xx-used[used.length-1]<70) return; used.push(xx);
       s+='<text x="'+xx+'" y="'+(H-m.b+20)+'" text-anchor="middle" font-size="12" fill="#5b6b64">'+dlabel(dates[i]).replace(/, \d{4}/,'')+'</text>'; });
     s+='<text x="'+(W-m.r)+'" y="'+(H-6)+'" text-anchor="end" font-size="12" fill="#5b6b64">'+new Date(t1).getFullYear()+'</text>';
-    series.forEach(se=>{
-      const d=se.pts.map((p,i)=>(i?'L':'M')+x(new Date(p.d+'T12:00:00').getTime()).toFixed(1)+','+y(p.v).toFixed(1)).join('');
-      s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="2.5" stroke-linejoin="round"/>';
-      se.pts.forEach(p=>{ s+='<circle cx="'+x(new Date(p.d+'T12:00:00').getTime())+'" cy="'+y(p.v)+'" r="4.5" fill="#fff" stroke="'+se.color+'" stroke-width="2" data-t="'+encodeURIComponent(se.it.label+'|'+dlabel(p.d)+'|'+fmt(p.raw,se.it.kind)+(state.mode==='pct'?' ('+(p.v>0?'+':'')+p.v.toFixed(1)+'% from start)':''))+'"/>'; });
+    const P=pts.map(p=>({X:x(new Date(p.d+'T12:00:00').getTime()),Y:y(p.v),p}));
+    s+='<path d="'+P.map((q,i)=>(i?'L':'M')+q.X.toFixed(1)+','+q.Y.toFixed(1)).join('')+'" fill="none" stroke="#0b8a5a" stroke-width="3" stroke-linejoin="round"/>';
+    let lastLabelX=-999;
+    P.forEach((q,i)=>{
+      const prev=i?P[i-1].p.raw:null, changed=i===0||i===P.length-1||q.p.raw!==prev;
+      s+='<circle cx="'+q.X+'" cy="'+q.Y+'" r="5" fill="#fff" stroke="#0b8a5a" stroke-width="2.5" data-t="'+encodeURIComponent(dlabel(q.p.d)+'|'+fmt(q.p.raw,it.kind))+'"/>';
+      if(changed && q.X-lastLabelX>60){ lastLabelX=q.X; const below=i>0&&q.Y>P[i-1].Y+2; s+='<text x="'+q.X+'" y="'+(below?q.Y+24:q.Y-12)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#0d211b">'+fmt(q.p.raw,it.kind)+'</text>'; }
     });
     s+='</svg>';
     box.innerHTML=s;
     const tip=document.getElementById('tip');
     box.querySelectorAll('circle').forEach(c=>{
-      c.onmouseenter=e=>{ const [a,b,v]=decodeURIComponent(c.dataset.t).split('|'); tip.innerHTML='<b>'+a+'</b><br>'+b+': '+v; tip.style.display='block'; c.setAttribute('r',7); };
+      c.onmouseenter=()=>{ const [d,v]=decodeURIComponent(c.dataset.t).split('|'); tip.innerHTML='<b>'+d+'</b><br>'+v; tip.style.display='block'; c.setAttribute('r',8); };
       c.onmousemove=e=>{ tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px'; };
-      c.onmouseleave=()=>{ tip.style.display='none'; c.setAttribute('r',4.5); };
+      c.onmouseleave=()=>{ tip.style.display='none'; c.setAttribute('r',5); };
     });
   }
   function niceTicks(lo,hi,n){
