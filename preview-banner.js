@@ -3,10 +3,14 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the November 25, 2026 website update (Casinos questionnaire button; Podcasts page cleanup). Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 3, 2026 website update (Operation FIRST SALE: Book a meeting with Jay, Submit a Project for Review, Validate my savings, Scenario B, visitor counting). Also includes the November 25 changes. Not on cozaint.com yet.';
   var CHANGES = [
-    ['Casinos page (new gold button: Take the Questionnaire & Watch the Webinar)', 'casinos.html'],
-    ['Podcasts page (dead Podbean links removed)', 'podcasts.html']
+    ['Home (Book a meeting with Jay)', 'index.html'],
+    ['Partners (Submit a Project for Review form)', 'partners.html#project-review'],
+    ['Calculator (Scenario B, Validate my savings, Book a meeting; also in the PDF report)', 'assessment.html#calculator'],
+    ['Banks (Book a meeting with Jay)', 'banks.html'],
+    ['Casinos (Book a meeting with Jay; questionnaire button from Nov 25)', 'casinos.html'],
+    ['Podcasts (Nov 25 cleanup)', 'podcasts.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
   var d = document.createElement('div');

@@ -1419,3 +1419,41 @@ details.tco-footnote > .tco-note-body { padding: 0 14px 12px; }
   .bf-places, .bf-family { grid-template-columns: 1fr; }
   .bf-family { max-width: 520px; margin-left: auto; margin-right: auto; }
 }
+
+/* ===== Operation FIRST SALE (December 2026) ===== */
+/* Scenario A and Scenario B cards side by side in the calculator results */
+.tco-scen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.tco-scen-grid .tco-save { margin: 0; }
+.tco-scen-grid .tco-chart-hero { font-size: clamp(28px, 2.6vw, 38px); }
+.tco-scen-tag { font-size: 11px; font-weight: 700; color: var(--grey-600); margin: 0 0 6px; letter-spacing: .02em; }
+.tco-scen-b { background: linear-gradient(135deg, #e8f1fb 0%, #f2f7fd 100%); border-color: rgba(30, 90, 160, .25); border-left-color: #1e5aa0; }
+.tco-scen-b .tco-save-label { color: #1e4f8a; }
+.tco-scen-b .tco-chart-hero { color: #1e5aa0; }
+.tco-scen-b .tco-save-pct { background: #1e5aa0; }
+/* Results calls to action */
+.tco-cta { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.tco-cta-text { font-weight: 700; color: var(--ink); margin: 0 0 10px; font-size: 15px; }
+.tco-cta-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.tco-cta-btns .btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.tco-cta-btns .btn-secondary { border: 1px solid var(--line); }
+.tco-cta-note { font-size: 12px; color: var(--grey-600); margin: 8px 0 0; }
+/* "Book a meeting with Jay" buttons on page heroes */
+.btn-meet { background: #fff; color: var(--forest); border: 1px solid var(--line); }
+.btn-meet:hover { background: var(--mint-soft); }
+/* Validate my savings pop-up form */
+.vs-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 32, 25, .55); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
+.vs-modal[hidden] { display: none; }
+.vs-card { position: relative; width: 100%; max-width: 520px; top: auto; }
+.vs-close { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 28px; line-height: 1; cursor: pointer; color: var(--grey-600); }
+.vs-summary { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 12px 0 4px; font-size: 13px; }
+.vs-summary dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+.vs-summary dt { color: var(--grey-600); }
+.vs-summary dd { margin: 0; font-weight: 600; }
+body.vs-open { overflow: hidden; }
+/* Submit a Project for Review (Partners page) */
+.pr-section { background: var(--paper-deep); }
+.pr-points { margin: 18px 0 0; padding-left: 20px; list-style: disc; }
+.pr-points li { margin: 6px 0; }
+.pr-promise { margin-top: 18px; padding: 12px 14px; border-left: 4px solid #1f7a52; background: #fff; border-radius: 6px; font-weight: 600; }
+.rv-formcard .pr-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 560px) { .rv-formcard .pr-row { grid-template-columns: 1fr; } }

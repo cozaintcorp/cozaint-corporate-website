@@ -74,15 +74,33 @@
       <div class="calc-chart-col">
         <div class="tco-chart" id="tcoChart" hidden>
           <p class="tco-chart-eyebrow">Your system at a glance</p>
-          <div class="tco-save" id="tcoSave">
-            <p class="tco-save-label" id="tcoSaveLabel">You save with Cozaint MARCIA</p>
-            <p class="tco-chart-hero" id="tcoChartHero">—</p>
-            <p class="tco-save-pct" id="tcoSavePct"></p>
+          <div class="tco-scen-grid">
+            <div class="tco-save" id="tcoSave">
+              <p class="tco-scen-tag">Scenario A · Same retention, lower cost</p>
+              <p class="tco-save-label" id="tcoSaveLabel">You save with Cozaint MARCIA</p>
+              <p class="tco-chart-hero" id="tcoChartHero">—</p>
+              <p class="tco-save-pct" id="tcoSavePct"></p>
+            </div>
+            <div class="tco-save tco-scen-b" id="tcoScenB" hidden>
+              <p class="tco-scen-tag">Scenario B · Same budget, longer retention</p>
+              <p class="tco-save-label">Keep your video for</p>
+              <p class="tco-chart-hero" id="tcoScenBHero">—</p>
+              <p class="tco-save-pct" id="tcoScenBPct"></p>
+            </div>
           </div>
           <p class="tco-chart-sub" id="tcoChartSub"></p>
+          <p class="tco-chart-sub" id="tcoScenBSub"></p>
           <div class="tco-bars" id="tcoBars" role="group" aria-label="Cost of the Cozaint MARCIA system and the average complete hard drive surveillance system by type of cost"></div>
           <ul class="tco-legend" id="tcoLegend"></ul>
           <div class="tco-cloud" id="tcoCloudNote"></div>
+          <div class="tco-cta">
+            <p class="tco-cta-text">Have a Cozaint storage specialist validate these savings for your organization.</p>
+            <div class="tco-cta-btns">
+              <button type="button" class="btn btn-primary" data-validate>Validate my savings</button>
+              <a class="btn btn-secondary" href="https://calendly.com/cozaint/15min" target="_blank" rel="noopener" data-track="book_meeting_clicked">Book a meeting with Jay</a>
+            </div>
+            <p class="tco-cta-note">A 15-minute call with Cozaint CEO Jay Bartlett. Pick a time that suits you.</p>
+          </div>
           <p class="tco-chart-foot">Point at a bar for details. Every line of the math is in the cost breakdown under the calculator.</p>
           <div class="tco-tip" id="tcoTip" role="status" hidden></div>
         </div>
@@ -140,7 +158,7 @@
           <p class="calc-hint" id="calcMotionHelp">How much of the picture is usually moving. Quiet areas (hallways, storerooms, nights): <span style="white-space:nowrap">10–25%</span>. Typical offices and lobbies: <span style="white-space:nowrap">25–50%</span>. Busy places (retail floors, stations, roads): <span style="white-space:nowrap">50% or more</span>.</p>
 
           <div class="tco-report">
-            <button type="button" class="btn btn-primary tco-pdf-btn" data-report>Download PDF report</button>
+            <button type="button" class="btn btn-primary tco-pdf-btn" data-report data-track="pdf_report_downloaded">Download PDF report</button>
             <p class="calc-hint">A takeaway handout with the customer name, these numbers, the savings and the full cost breakdown. It is created on this device; nothing is sent to Cozaint.</p>
             <p class="tco-report-msg" id="tcoReportMsg" role="status"></p>
           </div>
@@ -209,7 +227,7 @@
             <p class="tco-status" id="tcoStatus">Loading current prices…</p>
             <div class="tco-breakdown" id="tcoBreakdown"></div>
           </div>
-          <p class="calc-disclaimer">Planning estimate only. Nothing entered here is transmitted to Cozaint®. Results require validation by a Cozaint specialist before use in a final system design.</p>
+          <p class="calc-disclaimer">Planning estimate only. Nothing entered here is sent to Cozaint® unless you click Validate my savings and send that form. Results require validation by a Cozaint specialist before use in a final system design.</p>
         </div>
       </div>
     </div>
@@ -223,7 +241,7 @@
       <h2 class="on-dark">Results will require validation.</h2>
       <ul class="validation-list">
         <li>This calculator identifies outputs as planning estimates — not guarantees or final system designs.</li>
-        <li>No visitor information is transmitted by the calculator.</li>
+        <li>The calculator sends nothing to Cozaint unless you choose to: click Validate my savings to have a specialist check your numbers.</li>
         <li>No estimate or quote-reference PDF is generated automatically.</li>
         <li>A Cozaint specialist will review your numbers before any recommendation is finalized.</li>
       </ul>
@@ -276,6 +294,23 @@
       </form>
     </div>
   </section>
+
+  <!-- VALIDATE MY SAVINGS (opens from the results) -->
+  <div class="vs-modal" id="vsModal" hidden>
+    <form class="vs-card rv-formcard" id="vsForm" role="dialog" aria-modal="true" aria-labelledby="vsTitle" novalidate>
+      <button type="button" class="vs-close" data-vs-close aria-label="Close">&times;</button>
+      <h3 id="vsTitle">Validate my savings</h3>
+      <p>Have a Cozaint storage specialist validate these savings for your organization. Your calculator numbers come with this request, so there is nothing to retype.</p>
+      <div class="vs-summary" id="vsSummary"></div>
+      <label for="vsName">Your name</label><input id="vsName" autocomplete="name" required>
+      <label for="vsEmail">Work email</label><input id="vsEmail" type="email" autocomplete="email" required>
+      <label for="vsOrg">Organization</label><input id="vsOrg" autocomplete="organization" required>
+      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary btn-full">Send to a Cozaint specialist</button>
+      <p class="form-note">Only the numbers shown above and the three details you type are sent to Cozaint.</p>
+      <p class="form-status" id="vsStatus" role="status" aria-live="polite"></p>
+    </form>
+  </div>
 
 </main>
 
@@ -339,11 +374,12 @@
   set('assessEyebrow', p.eyebrow); set('assessTitle', p.title); set('assessSub', p.sub);
 })();
 </script>
+<script src="events.js?v=20261203"></script>
 <script src="calculator.js?v=20261112b"></script>
-<script src="tco.js?v=20261112a"></script>
-<script src="report.js?v=20261112a"></script>
+<script src="tco.js?v=20261203"></script>
+<script src="report.js?v=20261203"></script>
 <script src="lead-config.js?v=20261019"></script>
-<script src="script.js?v=20261019"></script>
+<script src="script.js?v=20261203"></script>
 <script src="nav.js"></script>
 <script src="preview-banner.js"></script>
 </body>

@@ -57,7 +57,74 @@
     <div class="section-inner">
       <p class="eyebrow">Partners</p>
       <h1>Bring your customers the storage tier they are missing.</h1>
-      <p class="sub">Apply to the Cozaint reseller program below, or explore the technology partners MARCIA works with: the video software, tape library and storage companies your customers already rely on.</p>
+      <p class="sub">Have a customer project with long video retention? <a href="#project-review">Submit it for review</a> and our integrator opportunity desk will come back to you. You can also apply to the Cozaint reseller program below, or explore the technology partners MARCIA works with.</p>
+      <p><a class="btn btn-primary" href="#project-review">Submit a Project for Review</a></p>
+    </div>
+  </section>
+
+  <!-- OPERATION FIRST SALE: SUBMIT A PROJECT FOR REVIEW (integrator opportunity desk) -->
+  <section class="rv-light pr-section" id="project-review">
+    <div class="section-inner rv-apply">
+      <div>
+        <p class="eyebrow eyebrow-dark">For integrators and resellers</p>
+        <h2 class="rv-h2">Submit a Project for Review.</h2>
+        <p class="lead">Working on a surveillance project where the customer needs to keep video for months or years? Send us the basics. A Cozaint storage specialist will look at the cameras, retention and storage, and show you where MARCIA long-term retention fits and what it could save your customer.</p>
+        <ul class="pr-points">
+          <li>No partner agreement needed to submit a project.</li>
+          <li>We size the long-term storage tier with you, using the same model as our <a href="assessment.html#calculator">storage cost calculator</a>.</li>
+          <li>Your customer and your project stay yours.</li>
+        </ul>
+        <p class="pr-promise">Cozaint's integrator opportunity desk aims to answer within two business days.</p>
+      </div>
+      <form class="rv-formcard" id="prForm" novalidate>
+        <h3>Project details</h3>
+        <p>About two minutes. Fields marked optional can be left blank.</p>
+        <label for="prCompany">Integrator company</label><input id="prCompany" autocomplete="organization" required>
+        <div class="pr-row">
+          <div><label for="prName">Your name</label><input id="prName" autocomplete="name" required></div>
+          <div><label for="prPhone">Phone <span class="opt">(optional)</span></label><input id="prPhone" type="tel" autocomplete="tel"></div>
+        </div>
+        <label for="prEmail">Work email</label><input id="prEmail" type="email" autocomplete="email" required>
+        <label for="prCustomer">End customer type</label>
+        <select id="prCustomer" required>
+          <option value="" disabled selected>Select one</option>
+          <option>Bank or credit union</option><option>Casino</option><option>Airport</option><option>Prison or jail</option>
+          <option>City or municipality</option><option>Hospital or health system</option><option>College or university campus</option>
+          <option>Enterprise or commercial</option><option>Other</option>
+        </select>
+        <div class="pr-row">
+          <div><label for="prCameras">Number of cameras</label><input id="prCameras" type="number" min="1" inputmode="numeric" required></div>
+          <div><label for="prRetention">How long they keep video now</label>
+            <select id="prRetention" required>
+              <option value="" disabled selected>Select one</option>
+              <option>Less than 30 days</option><option>30 to 89 days</option><option>90 to 179 days</option>
+              <option>180 to 364 days</option><option>1 year or more</option><option>Not sure</option>
+            </select></div>
+        </div>
+        <label for="prStorage">Current storage</label>
+        <select id="prStorage" required>
+          <option value="" disabled selected>Select one</option>
+          <option>Hard drives on site (recorders or servers)</option><option>Cloud storage</option>
+          <option>Mix of hard drives and cloud</option><option>Tape</option><option>Not sure</option>
+        </select>
+        <label for="prVms">Video management system (VMS) <span class="opt">(type or pick)</span></label>
+        <input id="prVms" list="prVmsList" required>
+        <datalist id="prVmsList">
+          <option value="Milestone XProtect"><option value="Avigilon"><option value="Hanwha WAVE">
+          <option value="Digital Watchdog DW Spectrum"><option value="Network Optix Nx Witness"><option value="exacqVision"><option value="Cozaint BOBBYvms"><option value="Not sure">
+        </datalist>
+        <label for="prTiming">When they are buying</label>
+        <select id="prTiming" required>
+          <option value="" disabled selected>Select one</option>
+          <option>Within 3 months</option><option>3 to 6 months</option><option>6 to 12 months</option>
+          <option>More than 12 months</option><option>Not sure yet</option>
+        </select>
+        <label for="prNotes">Anything else about the project? <span class="opt">(optional)</span></label><textarea id="prNotes" rows="3"></textarea>
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" class="btn btn-primary btn-full">Submit project for review</button>
+        <p class="form-note">We use these details only to review this project with you.</p>
+        <p class="form-status" id="prStatus" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </section>
 
@@ -286,6 +353,36 @@
 <script src="script.js"></script>
 <script src="nav.js"></script>
 <script src="lead-config.js"></script>
+<script src="events.js?v=20261203"></script>
+<script>
+// Submit a Project for Review -> Google lead box, labeled "Project review"
+(function(){
+var f=document.getElementById('prForm'); if(!f) return;
+var st=document.getElementById('prStatus'), cfg=window.COZAINT_LEAD||{};
+function v(id){return document.getElementById(id).value.trim();}
+f.addEventListener('submit',function(e){
+  e.preventDefault(); st.className='form-status'; st.textContent='';
+  if(!f.checkValidity()){f.reportValidity();return;}
+  var trap=f.querySelector('[name=website]').value; if(trap){f.reset();return;}
+  var lines=['Project review request',
+    'Integrator company: '+v('prCompany'),'End customer type: '+v('prCustomer'),'Number of cameras: '+v('prCameras'),
+    'How long they keep video now: '+v('prRetention'),'Current storage: '+v('prStorage'),'Video management system (VMS): '+v('prVms'),
+    'When they are buying: '+v('prTiming'),'Notes: '+(v('prNotes')||'-')];
+  var msg=lines.join('\n');
+  var d={form:'project-review',name:v('prName'),email:v('prEmail'),phone:v('prPhone'),company:v('prCompany'),
+    interest:'Project review: '+v('prCustomer')+', '+v('prCameras')+' cameras',message:msg,source:'partners page (Submit a Project for Review)',website:trap};
+  var btn=f.querySelector('button[type=submit]'),label=btn.textContent;
+  function fallback(){st.className='form-status err'; st.innerHTML='We could not send that automatically. Please <a href="mailto:'+(cfg.email||'info@cozaint.com')+'?subject='+encodeURIComponent('Project review')+'&body='+encodeURIComponent('Name: '+d.name+'\nEmail: '+d.email+'\nPhone: '+d.phone+'\n\n'+msg)+'">email us the project</a>.';}
+  if(!cfg.endpoint||!cfg.send){fallback();return;}
+  btn.textContent='Sending...'; btn.disabled=true;
+  cfg.send(d).then(function(){
+    if(window.cozTrack) window.cozTrack('project_submitted');
+    st.className='form-status ok'; st.textContent='Thank you. Your project is with our integrator opportunity desk. We aim to answer within two business days.'; f.reset(); btn.textContent='Project sent';
+    setTimeout(function(){btn.textContent=label;btn.disabled=false;},5000);
+  }).catch(function(){fallback(); btn.textContent=label; btn.disabled=false;});
+});
+})();
+</script>
 <script>
 (function(){
 var f=document.getElementById('rvApply'); if(!f) return;

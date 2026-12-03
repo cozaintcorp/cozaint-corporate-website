@@ -348,6 +348,40 @@
     };
   }
 
+  // ---------- Scenario B (Jay): same budget, longer retention ----------
+  // Spend what the average hard drive system costs for the visitor's retention, and find how
+  // many days of the same cameras' video Cozaint MARCIA can keep for that money. Same cameras,
+  // same daily video and LTO drives; more cartridges and a bigger library. Costs are counted over
+  // the ownership period, or over the whole time the video is kept if that is longer, so power and
+  // the disk tier are never cut short to flatter tape. Searched up to 20 years of retention.
+  var B_MAX_DAYS = 7300;
+  var bTimer = null; // null until the first result is shown
+  function tapeTotalFor(calc, days, years) {
+    var c = {};
+    for (var k in calc) c[k] = calc[k];
+    c.retentionDays = days;
+    c.totalTb = calc.totalTb * days / calc.retentionDays;
+    return compute(c, Math.max(years, Math.ceil(days / 365))).tape.total;
+  }
+  function scenarioB(calc, years, budget) {
+    var base = calc.retentionDays;
+    if (!(base > 0) || !(calc.totalTb > 0) || !(budget > 0)) return null;
+    if (tapeTotalFor(calc, base, years) > budget) return null;
+    var step = 30, best = base, d;
+    for (d = base + step; d <= B_MAX_DAYS; d += step) if (tapeTotalFor(calc, d, years) <= budget) best = d;
+    var top = Math.min(best + step - 1, B_MAX_DAYS);
+    for (d = best + 1; d <= top; d++) if (tapeTotalFor(calc, d, years) <= budget) best = d;
+    return {
+      days: best, baseDays: base, budget: budget, capped: best > B_MAX_DAYS - step,
+      times: best / base, tapeTotal: tapeTotalFor(calc, best, years), years: Math.max(years, Math.ceil(best / 365))
+    };
+  }
+  function daysText(d) {
+    if (d < 365) return num(d) + ' days';
+    var y = Math.round(d / 365 * 10) / 10;
+    return (y === Math.round(y) ? String(Math.round(y)) : y.toFixed(1)) + (y === 1 ? ' year' : ' years');
+  }
+
   function table(title, part) {
     var rows = part.lines.map(function (l) {
       return '<tr><td><strong>' + esc(l.label) + '</strong><span>' + esc(l.detail) + '</span></td><td>' + money(l.amount) + '</td></tr>';
@@ -640,6 +674,24 @@
       : '.'));
   }
 
+  // Scenario B card next to the Scenario A savings card.
+  function renderScenB(b, r) {
+    var box = el('tcoScenB'), sub = el('tcoScenBSub');
+    if (!box) return;
+    if (!b || !(b.days > b.baseDays)) {
+      box.hidden = true;
+      if (sub) sub.textContent = '';
+      return;
+    }
+    box.hidden = false;
+    el('tcoScenBHero').textContent = b.capped ? '20+ years' : daysText(b.days);
+    el('tcoScenBPct').textContent = b.capped ? 'At least ' + Math.floor(b.times) + ' times longer' :
+      (b.times >= 1.95 ? (Math.round(b.times * 10) / 10) + ' times longer' : Math.round((b.times - 1) * 100) + '% longer');
+    if (sub) sub.textContent = 'Scenario B: for about the same ' + money(b.budget) + ' as the average hard drive system, Cozaint MARCIA keeps the same cameras\' video for ' +
+      (b.capped ? '20 years or more' : num(b.days) + ' days') + ' instead of ' + num(b.baseDays) + ' days (MARCIA estimate ' + money(b.tapeTotal) +
+      (b.years > r.years ? ', counted over ' + yrs(b.years) + ' so the whole retention period is covered' : '') + ').';
+  }
+
   // ---------- Hard drive assumption boxes ----------
   function fillHdd() {
     if (!el('hddCap') || !prices) return;
@@ -681,6 +733,7 @@
       el('tcoBreakdown').innerHTML = '';
       el('tcoStatus').textContent = '';
       renderChart(null);
+      renderScenB(null);
       return;
     }
     var r = compute(lastCalc, years);
@@ -714,7 +767,25 @@
     el('tcoStatus').textContent = '';
     showHddRate();
     renderChart(r);
-    window.COZAINT_TCO.last = { r: r, calc: lastCalc, years: years };
+    // Scenario B takes a few hundred quick cost runs, so it waits until typing pauses.
+    var calcNow = lastCalc, b = bTimer === null ? scenarioB(calcNow, years, r.hdd.total) : null;
+    window.COZAINT_TCO.last = { r: r, calc: calcNow, years: years, b: b };
+    var finishB = function (bb) {
+      renderScenB(bb, r);
+      if (bb) {
+        el('tcoSavings').appendChild(document.createTextNode(' Or spend the same ' + money(r.hdd.total) + ' and keep this video ' +
+          (bb.capped ? 'for 20 years or more' : 'for about ' + daysText(bb.days) + ' (' + num(bb.days) + ' days)') + ' instead of ' + num(bb.baseDays) + ' days.'));
+      }
+    };
+    if (bTimer === null) { finishB(b); bTimer = 0; }
+    else {
+      clearTimeout(bTimer);
+      bTimer = setTimeout(function () {
+        var bb = scenarioB(calcNow, years, r.hdd.total);
+        if (window.COZAINT_TCO.last && window.COZAINT_TCO.last.r === r) window.COZAINT_TCO.last.b = bb;
+        finishB(bb);
+      }, 150);
+    }
     document.dispatchEvent(new CustomEvent('cozaint:tco', { detail: window.COZAINT_TCO.last }));
   }
 
@@ -732,7 +803,15 @@
     cloud: function (tb) { return cloudAvgPerTb(tb); },
     serviceLife: function () { return serviceLife(); },
     tapeLife: function () { return tapeLife(); },
-    renewalPrice: function (gen) { return renewalPrice(String(gen)); }
+    renewalPrice: function (gen) { return renewalPrice(String(gen)); },
+    daysText: function (d) { return daysText(d); },
+    // Scenario B for the latest result, worked out now if the short typing pause hasn't ended yet.
+    scenarioB: function () {
+      var l = this.last;
+      if (!l || !l.r) return null;
+      if (l.b === undefined || l.b === null) l.b = scenarioB(l.calc, l.years, l.r.hdd.total);
+      return l.b;
+    }
   };
 
   document.addEventListener('cozaint:calc', function (e) {

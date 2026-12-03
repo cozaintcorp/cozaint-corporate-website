@@ -141,7 +141,34 @@
     }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(FOREST[0], FOREST[1], FOREST[2]);
     text('Over ' + yrs(r.years) + ' of ownership, for ' + num(r.tb) + ' TB of video, compared with the average complete hard drive surveillance system.', M + 16, y + 72);
-    y += boxH + 26;
+    // Scenario labels: A (this box) and B (same budget, longer retention)
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
+    if (saving > 0) text('SCENARIO A: SAME RETENTION, LOWER COST', W - M - 16, y + 20, { align: 'right' });
+    y += boxH + 12;
+
+    var b = T.scenarioB ? T.scenarioB() : last.b;
+    if (b && b.days > b.baseDays) {
+      var BLUE = [30, 90, 160];
+      var bH = 84;
+      doc.setFillColor(232, 241, 251);
+      doc.roundedRect(M, y, W - 2 * M, bH, 8, 8, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
+      text('SCENARIO B: SAME BUDGET, LONGER RETENTION', M + 16, y + 20);
+      doc.setFontSize(30);
+      var bHero = b.capped ? '20+ years' : T.daysText(b.days);
+      text(bHero, M + 16, y + 52);
+      var bW = doc.getTextWidth(bHero);
+      doc.setFontSize(12);
+      text(b.capped ? 'at least ' + Math.floor(b.times) + ' times longer' : (b.times >= 1.95 ? (Math.round(b.times * 10) / 10) + ' times longer' : Math.round((b.times - 1) * 100) + '% longer'), M + 16 + bW + 12, y + 52);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(FOREST[0], FOREST[1], FOREST[2]);
+      text('Same budget as the average hard drive system (about ' + money(b.budget) + '): ' +
+        (b.capped ? '20 years or more' : num(b.days) + ' days') + ' of video instead of ' + num(b.baseDays) + ' days.', M + 16, y + 72);
+      y += bH + 8;
+      para('Scenario B: same cameras and daily video; the MARCIA system is sized to hold the longer retention (more cartridges and library slots). ' +
+        'MARCIA estimate ' + money(b.tapeTotal) + (b.years > r.years ? ', counted over ' + yrs(b.years) + ' so the whole retention period is covered' : '') +
+        '. Retention searched up to 20 years.', 8);
+    }
+    y += 14;
 
     // ---------- Three totals as bars ----------
     heading('Cost comparison');
@@ -197,7 +224,9 @@
     kvTable('Storage needed', results);
 
     // Next step box
-    var nb = 64;
+    var nb = 80;
+    var nbMoved = y + nb > H - 50;
+    if (nbMoved) { doc.addPage(); y = M; }
     doc.setDrawColor(GREEN[0], GREEN[1], GREEN[2]); doc.setLineWidth(1.2);
     doc.roundedRect(M, y, W - 2 * M, nb, 8, 8, 'S');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(FOREST[0], FOREST[1], FOREST[2]);
@@ -206,10 +235,12 @@
     text('We will review your cameras, retention and site, and plan a tailored demonstration. No purchase commitment.', M + 16, y + 38);
     doc.setFont('helvetica', 'bold'); doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
     text('760-975-8000   |   info@cozaint.com   |   cozaint.com', M + 16, y + 53);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(FOREST[0], FOREST[1], FOREST[2]);
+    doc.textWithLink('Book a 15-minute meeting with CEO Jay Bartlett: calendly.com/cozaint/15min', M + 16, y + 68, { url: 'https://calendly.com/cozaint/15min' });
     doc.setLineWidth(0.2);
 
     // ---------- Breakdown ----------
-    doc.addPage(); y = M;
+    if (nbMoved) y += nb + 30; else { doc.addPage(); y = M; }
     var hd = T.hdd(), ch = hd.changed;
     var mark = function (c) { return c ? ' (changed)' : ''; };
     kvTable('Hard drive assumptions', [
