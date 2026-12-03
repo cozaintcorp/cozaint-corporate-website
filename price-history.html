@@ -38,6 +38,14 @@
   th:first-child,td:first-child{text-align:left;white-space:normal;min-width:280px;position:sticky;left:0;background:#fff;z-index:1}
   thead th{position:sticky;top:0;background:var(--forest);color:#fff;z-index:2;font-weight:700}
   thead th:first-child{z-index:3;background:var(--forest)}
+  table.tx th:first-child,table.tx td:first-child{min-width:150px;white-space:nowrap;font-weight:700}
+  table.tx thead tr.items th{white-space:normal;min-width:120px;max-width:170px;vertical-align:bottom;text-align:right;font-size:13px;line-height:1.3}
+  table.tx thead tr.items th.corner{text-align:left}
+  table.tx thead tr.grp th{background:#1d4a3b;text-align:center;font-size:13px;border-left:2px solid var(--forest)}
+  table.tx thead tr.items th{top:var(--grp-h,0)}
+  table.tx td.model{white-space:normal;font-size:12px;text-align:left;min-width:150px}
+  table.tx tr.chg td{background:var(--mint-soft);font-weight:700;border-top:2px solid var(--forest)}
+  table.tx tr.chg td:first-child{background:var(--mint-soft)}
   tr.sec td{background:var(--mint-soft);font-weight:800;text-align:left;position:static}
   tr.sec td:first-child{background:var(--mint-soft)}
   tbody tr:hover td{background:#f3f8f5}
@@ -119,7 +127,7 @@
   </div>
 
   <p class="note">
-    Each column in the spreadsheet is one price check. The <b>Change</b> column compares the first and last check in the time period you picked (red = price went up, green = price went down).
+    In the spreadsheet, each row is one price check (newest at the bottom) and each column is one price item. The <b>Change over this period</b> row at the bottom compares the first and last check in the time period you picked (red = price went up, green = price went down).
     A grey dash means that item was not tracked yet on that date, or its source could not be read that day.
     Complete hard drive systems and cloud services are shown by number, the same way as on the website calculator.
     In <b>Chart</b> view, pick a group with the buttons at the top, then pick one price from the <b>Pick a price to chart</b> list to see how it moved over time.
@@ -216,18 +224,27 @@
 
   function renderTable(){
     const idx=visibleIdx();
-    let h='<table><thead><tr><th>Price item</th>'+idx.map(i=>'<th>'+dlabel(dates[i])+'</th>').join('')+'<th>Change</th></tr></thead><tbody>';
     const cats= state.cat==='all'?CATS.filter(c=>c.id!=='all'):CATS.filter(c=>c.id===state.cat);
+    const cols=[]; const groups=[];
     cats.forEach(c=>{
       const its=items.filter(it=>it.cat===c.id); if(!its.length) return;
-      if(state.cat==='all') h+='<tr class="sec"><td colspan="'+(idx.length+2)+'">'+c.name+'</td></tr>';
-      if(c.id==='hdd'&&modelCol) h+='<tr><td>Hard drive model tracked</td>'+idx.map(i=>'<td style="white-space:normal;font-size:12px;text-align:left">'+(modelCol[i]||'–')+'</td>').join('')+'<td></td></tr>';
-      its.forEach(it=>{
-        h+='<tr><td>'+it.label+'</td>'+idx.map(i=>'<td class="'+(it.vals[i]===null?'blank':'')+'">'+fmt(it.vals[i],it.kind)+'</td>').join('')+'<td>'+change(it,idx)+'</td></tr>';
-      });
+      let n=0;
+      if(c.id==='hdd'&&modelCol){ cols.push({model:true,label:'Hard drive model tracked'}); n++; }
+      its.forEach(it=>{ cols.push(it); n++; });
+      groups.push({name:c.name,n});
     });
+    let h='<table class="tx"><thead>';
+    if(state.cat==='all') h+='<tr class="grp"><th class="corner"></th>'+groups.map(g=>'<th colspan="'+g.n+'">'+g.name+'</th>').join('')+'</tr>';
+    h+='<tr class="items"><th class="corner">Date of price check</th>'+cols.map(c=>'<th>'+c.label+'</th>').join('')+'</tr></thead><tbody>';
+    idx.forEach(i=>{
+      h+='<tr><td>'+dlabel(dates[i])+'</td>'+cols.map(c=> c.model
+        ? '<td class="model">'+(modelCol[i]||'–')+'</td>'
+        : '<td class="'+(c.vals[i]===null?'blank':'')+'">'+fmt(c.vals[i],c.kind)+'</td>').join('')+'</tr>';
+    });
+    h+='<tr class="chg"><td>Change over this period</td>'+cols.map(c=>'<td>'+(c.model?'':change(c,idx))+'</td>').join('')+'</tr>';
     h+='</tbody></table>';
-    document.getElementById('tableWrap').innerHTML=h;
+    const wrap=document.getElementById('tableWrap'); wrap.innerHTML=h;
+    const g=wrap.querySelector('tr.grp'); wrap.querySelector('table').style.setProperty('--grp-h',(g?g.offsetHeight:0)+'px');
   }
 
   function fillPick(){
