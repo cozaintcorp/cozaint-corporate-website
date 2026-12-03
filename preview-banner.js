@@ -8,7 +8,7 @@
     ['Home (Book a meeting with Jay)', 'index.html'],
     ['Partners (Submit a Project for Review form)', 'partners.html#project-review'],
     ['Calculator (Scenario B, Validate my savings, Book a meeting; also in the PDF report)', 'assessment.html#calculator'],
-    ['Airports (new gold button: Take the Questionnaire & Watch the Webinar)', 'airports.html'],
+    ['Airports (Book a meeting with Jay; gold questionnaire button: works once the Airports questionnaire is published in ScoreApp)', 'airports.html'],
     ['Banks (Book a meeting with Jay)', 'banks.html'],
     ['Casinos (Book a meeting with Jay)', 'casinos.html']
   ];
