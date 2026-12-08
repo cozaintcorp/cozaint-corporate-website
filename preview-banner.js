@@ -3,14 +3,10 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 3, 2026 website update (Operation FIRST SALE: Book a meeting with Jay, Submit a Project for Review, Validate my savings, Scenario B, visitor counting) and the Airports questionnaire button. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 8, 2026 website update: new Webinars page, "View an industry-specific webinar" button on the home page, and "View a webinar" link in every page footer. Not on cozaint.com yet.';
   var CHANGES = [
-    ['Home (Book a meeting with Jay)', 'index.html'],
-    ['Partners (Submit a Project for Review form)', 'partners.html#project-review'],
-    ['Calculator (Scenario B, Validate my savings, Book a meeting; also in the PDF report)', 'assessment.html#calculator'],
-    ['Airports (Book a meeting with Jay; gold questionnaire button: works once the Airports questionnaire is published in ScoreApp)', 'airports.html'],
-    ['Banks (Book a meeting with Jay)', 'banks.html'],
-    ['Casinos (Book a meeting with Jay)', 'casinos.html']
+    ['Home ("View an industry-specific webinar" button, next to Book a meeting with Jay; jumps down to the industry panels)', 'index.html'],
+    ['Webinars (new page; reached from "View a webinar" at the bottom of every page)', 'webinars.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
   var d = document.createElement('div');

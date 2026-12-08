@@ -1457,3 +1457,27 @@ body.vs-open { overflow: hidden; }
 .pr-promise { margin-top: 18px; padding: 12px 14px; border-left: 4px solid #1f7a52; background: #fff; border-radius: 6px; font-weight: 600; }
 .rv-formcard .pr-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 560px) { .rv-formcard .pr-row { grid-template-columns: 1fr; } }
+
+/* Webinars page (Dec 8, 2026) and jump target for the home-page webinar button */
+#environments { scroll-margin-top: 80px; }
+.wb-section { background: var(--paper); padding: 56px 0 72px; }
+.wb-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:28px; }
+.wb-card { display:flex; flex-direction:column; background:#fff; border:1px solid var(--line); border-top:5px solid #f2b705; border-radius:14px; overflow:hidden; box-shadow:0 12px 32px rgba(15,46,36,.07); }
+.wb-img { height:190px; background-size:cover; background-position:center; }
+.wb-body { display:flex; flex-direction:column; gap:12px; padding:22px 24px 26px; flex:1; }
+.wb-body h2 { margin:0; font-size:28px; color:var(--forest); }
+.wb-body p { margin:0; color:var(--grey-600); line-height:1.55; flex:1; }
+.wb-body .ind-webinar-tag { color:#a57c00; }
+.wb-body .ind-webinar-btn { white-space:normal; text-align:center; justify-content:center; }
+.wb-more { color:var(--forest); font-weight:700; text-decoration:none; font-size:15px; }
+.wb-more:hover { text-decoration:underline; }
+.wb-soon-title { margin:56px 0 18px; font-size:26px; color:var(--forest); }
+.wb-soon-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:20px; }
+.wb-soon-card { display:block; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; text-decoration:none; color:inherit; }
+.wb-soon-card .wb-img { height:120px; filter:grayscale(35%); }
+.wb-soon-body { padding:14px 18px 18px; }
+.wb-soon-body h3 { margin:4px 0 0; font-size:19px; color:var(--forest); }
+.wb-soon-tag { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--grey-600); }
+.wb-note { margin-top:40px; font-size:17px; color:var(--ink); }
+.wb-note a { color:var(--forest); font-weight:700; }
+.wb-section .section-inner { padding-top: 0; padding-bottom: 0; }
