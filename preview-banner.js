@@ -5,7 +5,7 @@
   if (location.hostname.indexOf('github.io') === -1) return;
   var TITLE = 'PREVIEW of the December 9, 2026 website update: new Webinars page, "View industry-specific webinars" button and "Cozaint is now a Milestone Technology Partner!" news crawl on every page, and "View webinars" link in every page footer. Not on cozaint.com yet.';
   var CHANGES = [
-    ['Every page (Milestone Technology Partner news crawl under the header, switches itself off January 9, 2027); Home ("View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
+    ['Every page (Milestone Technology Partner news crawl under the header); Home ("View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
     ['Webinars (new page; reached from "View webinars" at the bottom of every page)', 'webinars.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');

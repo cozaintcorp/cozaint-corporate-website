@@ -1,10 +1,11 @@
 /* NEWS CRAWL: scrolling announcement strip right under the site header, on every page.
-   It switches itself off automatically on the END date below (no one has to remove it).
+   Once an END date is set below, it switches itself off automatically on that date (no one has to remove it).
    To change the message or the end date, edit the two lines below. */
 (function () {
   var MESSAGE = 'Cozaint is now a Milestone Technology Partner!';
-  var END = new Date(2027, 0, 9); // shows through January 8, 2027; hidden from January 9, 2027 on
-  if (new Date() >= END) return;
+  var END = null; // CLOCK ON HOLD: no end date yet. Omar will say when to start the one-month clock
+                  // (when the Hospitals webinar is added). Then set e.g. new Date(2027, 1, 15) = hidden from Feb 15, 2027.
+  if (END && new Date() >= END) return;
   var item = '<span class="news-crawl-item">&#9733; ' + MESSAGE + '</span>';
   var copies = new Array(13).join(item); // 12 copies, so the loop is seamless on wide screens
   var d = document.createElement('div');
