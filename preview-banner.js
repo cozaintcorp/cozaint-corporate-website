@@ -3,9 +3,9 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 9, 2026 website update: Milestone Technology Partner news crawl on every page; new News page with all 19 press releases; footer Company links split into two columns with News added; Webinars page; webinar links made plural. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 9, 2026 website update: news crawl on every page (Milestone partner and MARCIA patent announcements, each opens its press release); new News page with all 19 press releases; footer Company links split into two columns with News added; Webinars page; webinar links made plural. Not on cozaint.com yet.';
   var CHANGES = [
-    ['Every page (Milestone Technology Partner news crawl under the header; footer Company links in two columns with News); Home ("View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
+    ['Every page (news crawl under the header: click the Milestone or patent announcement to open its press release; footer Company links in two columns with News); Home ("View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
     ['News (new page with all press releases; reached from News in every page footer)', 'news.html'],
     ['Webinars (new page; reached from "View webinars" at the bottom of every page)', 'webinars.html']
   ];

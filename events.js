@@ -11,6 +11,8 @@
      book_meeting_clicked          any "Book a meeting with Jay" button clicked
      webinar_button_clicked        home page "View industry-specific webinars" button clicked
      footer_webinar_clicked        footer "View webinars" link clicked (pages that load this file)
+     crawl_milestone_clicked       news banner: Milestone announcement clicked (pages that load this file)
+     crawl_patent_clicked          news banner: patent announcement clicked (pages that load this file)
      webinar_<industry>_clicked    a questionnaire/webinar button on the Webinars page clicked
    Any link or button with data-track="<name>" sends that event when clicked. */
 (function () {
