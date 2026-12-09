@@ -3,9 +3,11 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 9, 2026 website update: new Webinars page, "View industry-specific webinars" button and "Cozaint is now a Milestone Technology Partner!" news crawl on every page, and "View webinars" link in every page footer. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 9, 2026 website update: new Webinars page, "View industry-specific webinars" button and "Cozaint is now a Milestone Technology Partner!" news crawl on every page, "View webinars" link in every page footer, and a "Company news" button on the About page (news page says Coming soon). Not on cozaint.com yet.';
   var CHANGES = [
     ['Every page (Milestone Technology Partner news crawl under the header); Home ("View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
+    ['About ("Company news" button under the award picture)', 'about.html'],
+    ['Company news (new page, Coming soon)', 'news.html'],
     ['Webinars (new page; reached from "View webinars" at the bottom of every page)', 'webinars.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
