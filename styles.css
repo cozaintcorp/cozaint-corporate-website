@@ -1481,3 +1481,11 @@ body.vs-open { overflow: hidden; }
 .wb-note { margin-top:40px; font-size:17px; color:var(--ink); }
 .wb-note a { color:var(--forest); font-weight:700; }
 .wb-section .section-inner { padding-top: 0; padding-bottom: 0; }
+
+/* News crawl (home page announcement ticker under the header) */
+.news-crawl { background: var(--mint); color: var(--forest-deep); overflow: hidden; white-space: nowrap; border-bottom: 1px solid rgba(10,32,25,0.15); }
+.news-crawl-track { display: inline-block; padding: 9px 0; animation: news-crawl 40s linear infinite; }
+.news-crawl:hover .news-crawl-track { animation-play-state: paused; }
+.news-crawl-item { display: inline-block; padding: 0 3.5rem; font: 700 1rem/1.3 var(--font-body); letter-spacing: 0.01em; }
+@keyframes news-crawl { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .news-crawl-track { animation-duration: 120s; } }

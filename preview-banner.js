@@ -3,10 +3,10 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 8, 2026 website update: new Webinars page, "View an industry-specific webinar" button on the home page, and "View a webinar" link in every page footer. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 9, 2026 website update: new Webinars page, "View industry-specific webinars" button and "Cozaint is now a Milestone Technology Partner!" news crawl on the home page, and "View webinars" link in every page footer. Not on cozaint.com yet.';
   var CHANGES = [
-    ['Home ("View an industry-specific webinar" button, next to Book a meeting with Jay; jumps down to the industry panels)', 'index.html'],
-    ['Webinars (new page; reached from "View a webinar" at the bottom of every page)', 'webinars.html']
+    ['Home (Milestone Technology Partner news crawl under the header; "View industry-specific webinars" button next to Book a meeting with Jay)', 'index.html'],
+    ['Webinars (new page; reached from "View webinars" at the bottom of every page)', 'webinars.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
   var d = document.createElement('div');
