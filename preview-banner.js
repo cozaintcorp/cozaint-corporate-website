@@ -3,7 +3,7 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 10, 2026 website update (all approved, going live): news crawl on every page for two weeks (Milestone partner and MARCIA patent announcements, each opens its press release); new News page; Webinars page and "View industry-specific webinars" button; Hospitals questionnaire button and Book a meeting with Jay on the Hospitals page; Hospitals added to the Webinars page. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the December 9, 2026 website update (all approved, going live): news crawl on every page for two weeks (Milestone partner and MARCIA patent announcements, each opens its press release); new News page; Webinars page and "View industry-specific webinars" button; Hospitals questionnaire button and Book a meeting with Jay on the Hospitals page; Hospitals added to the Webinars page. Not on cozaint.com yet.';
   var CHANGES = [
     ['Home (news crawl under the header; "View industry-specific webinars" button next to Book a meeting with Jay; News and View webinars in the footer)', 'index.html'],
     ['Hospitals (gold questionnaire and webinar button; Book a meeting with Jay)', 'hospitals.html'],

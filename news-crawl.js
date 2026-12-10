@@ -9,8 +9,8 @@
     { text: 'Cozaint is now a Milestone Technology Partner!', href: 'assets/news/2026-09-14-cozaint-marcia-milestone-xprotect.pdf', track: 'crawl_milestone_clicked' },
     { text: 'Patent awarded to Cozaint’s MARCIA architecture', href: 'assets/news/2026-10-07-cozaint-marcia-patent.pdf', track: 'crawl_patent_clicked' }
   ];
-  var END = new Date(2026, 11, 24); // Two-week run (Omar, Dec 9): live from the upload on Dec 10, 2026;
-                                    // switches itself off at midnight starting Dec 24, 2026 (last day shown: Dec 23).
+  var END = new Date(2026, 11, 23); // Two-week run (Omar, Dec 9): live from the upload on Dec 9, 2026;
+                                    // switches itself off at midnight starting Dec 23, 2026 (last day shown: Dec 22).
   if (END && new Date() >= END) return;
 
   function link(it, hidden) {
