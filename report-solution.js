@@ -38,6 +38,8 @@
     Q80: { u: 6, slots: 80, hh: 6, fh: 3, maxModules: 7,  gens: [12, 18, 30, 40] }
   };
   var LIBRARY_ORDER = ['Q8', 'Q24', 'Q40', 'Q80'];
+  // Qualstar photos for the glossary (from Omar, 2026-12-10). Q8: none yet, so the glossary uses a drawing.
+  var LIB_PHOTO = { Q24: 'photo-q24-library', Q40: 'photo-q40-base-module', Q80: 'photo-q80-base-module' };
   var MAX_MODULES_SHOWN = 6, MAX_SERVERS_SHOWN = 3;
 
   // Glossary pictures in assets/solution/ (photo-*.jpg, drawing-*.png). Reference photos of the
@@ -463,9 +465,9 @@
       ['photo-sas-cable', 'SAS cable', 'The cable that carries data between the SAS adapter card and a tape drive. Shown in orange in the system drawing.', 'a 1-meter mini-SAS HD cable.'],
       ['drawing-disk-tier', 'Disk tier (Tier-1)', 'The small amount of fast hard-drive storage that holds the newest video (about the last ' + num(d.tierDays) + ' days for your system) so it can be played back instantly. Older video lives on tape. It needs about ' +
         Math.round(SETTINGS.raidGroup / SETTINGS.raidData * 100 - 100) + '% more raw disk than the video it holds, for the RAID protection.'],
-      [d.lib.key === 'Q24' ? 'photo-q24-library' : 'drawing-tape-library', 'Tape library (' + libName + ')', 'A robot-operated cabinet that holds tape cartridges and tape drives and loads the cartridges into the drives automatically. ' +
+      [LIB_PHOTO[d.lib.key] || 'drawing-tape-library', 'Tape library (' + libName + ')', 'A robot-operated cabinet that holds tape cartridges and tape drives and loads the cartridges into the drives automatically. ' +
         (single ? 'The ' + d.lib.key + ' is a single ' + L.u + 'U unit with ' + L.slots + ' cartridge slots.' : 'The ' + d.lib.key + ' is built from stackable ' + L.u + 'U modules of ' + L.slots + ' slots each; in the drawing every module of the library has the same blue color.'),
-        d.lib.key === 'Q24' ? 'Qualstar Q24 tape library, front view.' : null, d.lib.key === 'Q24' ? 'Qualstar' : null]
+        LIB_PHOTO[d.lib.key] ? libName + ' tape library' + (single ? '' : ' (base module)') + ', front view.' : null, LIB_PHOTO[d.lib.key] ? 'Qualstar' : null]
     ];
     if (!single) {
       entries.push([d.lib.key === 'Q80' ? 'photo-q80-base-module' : 'photo-q40-base-module', 'Base module', 'The first module of the library. It holds the robot, the control panel, ' + L.slots + ' cartridge slots and the first tape drives.',
