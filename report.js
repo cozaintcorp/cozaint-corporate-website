@@ -86,7 +86,7 @@
     if (!last || !last.r) throw new Error('no result');
     var r = last.r, prices = T.prices();
     var jsPDF = window.jspdf.jsPDF;
-    var doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    var doc = new jsPDF({ unit: 'pt', format: 'letter', compress: true });
     var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
     var name = val('calcCustomer').trim();
     var today = new Date();
