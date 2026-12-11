@@ -110,7 +110,8 @@
       var totalTbAllCameras = totalTbPerCamRetention * cameras;
 
       // --- Total_Calculator sheet chain (unchanged) ---
-      var roundedTotalTb = Math.round(totalTbAllCameras / 10) * 10;
+      // Nearest 10 TB; small systems (under 5 TB) round up to the next whole TB so they never show 0 TB
+      var roundedTotalTb = totalTbAllCameras >= 5 ? Math.round(totalTbAllCameras / 10) * 10 : Math.ceil(totalTbAllCameras);
       var slotsNeeded = ltoCapacity > 0 ? roundedTotalTb / ltoCapacity : 0;
       var slotsPerDay = retentionDays > 0 ? Math.ceil(slotsNeeded / retentionDays) : 0;
 
