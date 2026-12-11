@@ -1,75 +1,139 @@
-// Cozaint "Download solution" PDF: the build-out drawing (page 1) and the glossary (last pages).
+// Cozaint "Build Your Solution" PDF: the build-out drawing (page 1) and the glossary (last pages).
 // The drawing is redrawn from each customer's own calculator numbers with jsPDF shapes.
 // report.js calls COZAINT_SOLUTION.drawing(...) and COZAINT_SOLUTION.glossary(...).
 //
-// HARDWARE SETTINGS still waiting for Jay (change here; nothing else needs editing):
-//   driveHeight        'half' = half-height LTO drives, 3 per Q40 module (approved v7 drawing)
-//                      'full' = full-height LTO drives, 1 per Q40 module
-//   enclosure          'jbod60' = 4U, 60-bay disk enclosure (approved v7 drawing, calculator price)
-//                      'jbod24' = 2U Supermicro SuperChassis 826SE1C-R1K02JBOD2, 24 bays
-//   sasCardConnectors  outside SAS connectors per adapter card (4 = one card for 3 cables, as in v7;
-//                      2 = Broadcom HBA 9500-8e, which would show a second card)
+// BUILD RULES (Omar, 2026-12-10). Change the SETTINGS below; nothing else needs editing.
+//   - No separate disk enclosure: the Tier-1 hard drives sit inside the Tier-1 server(s).
+//   - Tier-1 holds disk_tier_fraction (10%) of the video, on tierDriveTb drives in RAID 6 groups of
+//     raidGroup drives (raidData hold video, the rest protect it). Drives are bought in whole groups.
+//   - Tier-1 servers: fill the largest size (4U, 24 bays); the last server is the smallest size that
+//     holds the drives left over. Each Tier-1 server has its own hardware RAID controller card.
+//   - One SAS adapter card (HBA) in server 1; its SAS cables go only to the tape drives, one per drive.
+//   - LTO-10 drives are full-height only (no half-height LTO-10 exists). LTO-8/LTO-9 use lto89DriveHeight.
+//   - Library: the smallest Qualstar library that holds the cartridges and drives. Q8, then Q24
+//     (LTO-8/LTO-9 only, single unit), then Q40 or Q80, whichever takes less rack space (Q40 on a tie).
+//     More than one library only when one full-size library is not enough.
+//   - Names: only Qualstar, Cozaint and MARCIA are named. Every other part is described generically,
+//     and its picture is a reference picture only.
 (function () {
-  var SETTINGS = { driveHeight: 'half', enclosure: 'jbod60', sasCardConnectors: 4 };
-
-  var ENCLOSURES = {
-    jbod60: { u: 4, bays: 60, rows: 4, cols: 15, name: '4U disk enclosure', photo: null,
-      shown: 'a Supermicro 60-bay 4U disk enclosure (946SE1C-R1K66JBOD).' },
-    jbod24: { u: 2, bays: 24, rows: 2, cols: 12, name: '2U disk enclosure', photo: 'photo-disk-enclosure-24bay',
-      shown: 'Supermicro SuperChassis 826SE1C-R1K02JBOD2, a 2U enclosure with 24 bays (12 in front, 12 in a middle row).' }
+  var SETTINGS = {
+    tierDriveTb: 12,            // hard drive size in the Tier-1 servers (TB)
+    raidGroup: 12, raidData: 10, // RAID 6: 12-drive groups, 10 hold video + 2 protection (usable 0.8333)
+    serverSizes: [               // Tier-1 server sizes, smallest first (u = rack units)
+      { u: 2, bays: 12, cols: 4, rows: 3 },
+      { u: 3, bays: 16, cols: 4, rows: 4 },
+      { u: 4, bays: 24, cols: 6, rows: 4 }
+    ],
+    lto89DriveHeight: 'half',    // LTO-8 and LTO-9 drives: 'half' or 'full'. LTO-10 is always 'full'.
+    hbaConnectors: 2,            // outside SAS connectors per SAS adapter card (one tape drive per connector)
+    glossaryDrive: 'LTO-9'       // the tape drive shown in the glossary
   };
-  var SLOTS_PER_MODULE = 40, Q40_MAX_MODULES = 16, SERVER_U = 2, MODULE_U = 3, MAX_MODULES_SHOWN = 6;
 
-  var IMAGES = ['photo-server', 'drawing-marcia-software', 'photo-sas-adapter', 'photo-sas-cable', 'photo-disk-enclosure-24bay',
-    'photo-hard-drive', 'drawing-disk-tier', 'drawing-tape-library', 'photo-q40-base-module', 'drawing-expansion-module',
-    'photo-lto-drive', 'photo-lto-cartridge', 'drawing-cartridge-slot', 'drawing-rack-unit', 'photo-ethernet-cable', 'drawing-vms'];
+  // Qualstar libraries (qualstar.com/products, checked 2026-12-10). hh/fh = half-/full-height drives per module.
+  // gens = cartridge sizes (TB) the library takes: 12 LTO-8, 18 LTO-9, 30/40 LTO-10.
+  var LIBRARIES = {
+    Q8:  { u: 1, slots: 8,  hh: 1, fh: 0, maxModules: 1,  gens: [12, 18] },
+    Q24: { u: 2, slots: 24, hh: 2, fh: 0, maxModules: 1,  gens: [12, 18] },
+    Q40: { u: 3, slots: 40, hh: 3, fh: 1, maxModules: 16, gens: [12, 18, 30, 40] },
+    Q80: { u: 6, slots: 80, hh: 6, fh: 3, maxModules: 7,  gens: [12, 18, 30, 40] }
+  };
+  var LIBRARY_ORDER = ['Q8', 'Q24', 'Q40', 'Q80'];
+  var MAX_MODULES_SHOWN = 6, MAX_SERVERS_SHOWN = 3;
+
+  // Glossary pictures in assets/solution/ (photo-*.jpg, drawing-*.png). Reference photos of the
+  // Tier-1 server sizes and of the LTO-9 drive are added here when they arrive; until then the
+  // glossary draws them.
+  var IMAGES = ['photo-ref-server-2u12', 'photo-ref-server-3u16', 'photo-ref-server-4u24', 'photo-q24-library', 'photo-q80-base-module',
+    'drawing-marcia-software', 'photo-sas-adapter', 'photo-sas-cable', 'photo-hard-drive', 'drawing-disk-tier',
+    'drawing-tape-library', 'photo-q40-base-module', 'drawing-expansion-module', 'photo-lto-cartridge',
+    'drawing-cartridge-slot', 'drawing-rack-unit', 'photo-ethernet-cable', 'drawing-vms'];
 
   // Colors (match the approved drawing)
   var C = {
     page: [245, 243, 238], forest: [15, 46, 36], grey: [91, 102, 96], green: [61, 214, 140], greenDark: [0, 138, 94],
     rack: [58, 63, 68], rackIn: [30, 34, 38], box: [42, 47, 51], boxLine: [72, 79, 85], part: [52, 58, 63], dim: [27, 31, 34],
     label: [150, 160, 166], white: [255, 255, 255], blue: [47, 122, 217], blueFill: [31, 78, 122], blueLight: [232, 240, 251],
-    orange: [232, 112, 58], purple: [138, 79, 216], card: [18, 66, 46], circle: [220, 243, 230], bay: [124, 135, 144]
+    orange: [232, 112, 58], purple: [138, 79, 216], card: [18, 66, 46], circle: [220, 243, 230], bay: [124, 135, 144],
+    lib: [22, 50, 84], libPart: [30, 64, 104], libDim: [16, 36, 60],           // one shared color for the whole LTO library
+    raid: [20, 72, 80], raidLine: [40, 170, 180]                              // hardware RAID controller card
   };
 
   function genName(tb) { return tb === 12 ? 'LTO-8' : tb === 18 ? 'LTO-9' : 'LTO-10'; }
-  function genLong(tb) { var g = genName(tb).split('-')[1]; return 'Linear Tape-Open, generation ' + g; }
+  function genLong(gen) { return 'Linear Tape-Open, generation ' + gen.split('-')[1]; }
   function num(n) { return Math.round(n).toLocaleString('en-US'); }
   function plural(n, one, many) { return n === 1 ? one : (many || one + 's'); }
+
+  // ---------- Tier-1 servers: hold disk_tier_fraction of the video in RAID 6 groups ----------
+  function tierServers(tierTb) {
+    var eff = SETTINGS.raidData / SETTINGS.raidGroup;
+    var need = Math.max(1, Math.ceil(tierTb / eff / SETTINGS.tierDriveTb - 1e-9));
+    var groups = Math.ceil(need / SETTINGS.raidGroup), total = groups * SETTINGS.raidGroup;
+    var sizes = SETTINGS.serverSizes.slice().sort(function (a, b) { return a.bays - b.bays; });
+    var largest = sizes[sizes.length - 1], list = [], left = total;
+    while (left > largest.bays) { list.push({ s: largest, drives: largest.bays }); left -= largest.bays; }
+    var fit = sizes.filter(function (s) { return s.bays >= left; })[0];
+    list.push({ s: fit, drives: left });
+    return { list: list, drives: total, groups: groups, usableTb: groups * SETTINGS.raidData * SETTINGS.tierDriveTb };
+  }
+
+  // ---------- Library: smallest Qualstar library that holds the cartridges and drives ----------
+  function pickLibrary(cart, drives, ltoTb, full) {
+    var best = null;
+    LIBRARY_ORDER.forEach(function (k) {
+      var L = LIBRARIES[k];
+      if (L.gens.indexOf(ltoTb) < 0) return;
+      var per = full ? L.fh : L.hh;
+      if (!per) return;
+      var need = Math.max(1, Math.ceil(cart / L.slots), Math.ceil(drives / per));
+      var libs = Math.ceil(need / L.maxModules);
+      if (L.maxModules === 1 && libs > 1) return;
+      var mpl = Math.ceil(need / libs), modules = mpl * libs, u = modules * L.u;
+      if (!best || u < best.u) best = { key: k, L: L, per: per, modules: modules, libs: libs, mpl: mpl, u: u };
+    });
+    return best;
+  }
 
   // ---------- Everything the drawing and glossary need, from the customer's numbers ----------
   function system(T) {
     var last = T.last, r = last.r, calc = last.calc, s = r.system || {};
-    var p = T.prices();
-    var enc = ENCLOSURES[SETTINGS.enclosure] || ENCLOSURES.jbod60;
-    var tierDrives = s.tierDrives || 0;
-    var enclosures = tierDrives > 0 ? Math.ceil(tierDrives / enc.bays) : 0;
-    var servers = Math.max(1, s.servers || 1);
+    var p = T.prices(), frac = p.tape_system.disk_tier_fraction;
+    var gen = genName(calc.ltoCapacity), full = gen === 'LTO-10' || SETTINGS.lto89DriveHeight === 'full';
     var drives = Math.max(1, s.tapeDrives || calc.tapeDrives || 1);
     var writeDrives = Math.min(drives, calc.writeDrives || Math.max(1, drives - 1));
-    var perModule = SETTINGS.driveHeight === 'full' ? 1 : 3;
     var cartridges = Math.max(0, r.cartridges || 0);
-    var modules = Math.max(1, Math.ceil(cartridges / SLOTS_PER_MODULE), Math.ceil(drives / perModule));
-    var frac = p.tape_system.disk_tier_fraction;
+    var lib = pickLibrary(cartridges, drives, calc.ltoCapacity, full);
+    var tierTb = s.tierTb || r.tb * frac, tier = tierServers(tierTb);
+    // Drives: spread evenly over the libraries, filling each library from its base module down
+    var driveMod = [];
+    for (var k = 0; k < drives; k++) {
+      var Lb = k % lib.libs, j = Math.floor(k / lib.libs);
+      driveMod.push(Lb * lib.mpl + Math.min(lib.mpl - 1, Math.floor(j / lib.per)));
+    }
+    var cartPerLib = Math.ceil(cartridges / lib.libs);
+    var serverU = tier.list.reduce(function (a, x) { return a + x.s.u; }, 0);
     return {
       cameras: parseInt((document.getElementById('calcCameras') || {}).value, 10) || 0,
-      years: r.years, retention: calc.retentionDays, tb: r.tb, ltoTb: calc.ltoCapacity, gen: genName(calc.ltoCapacity),
-      cartridges: cartridges, modules: modules, libs: Math.ceil(modules / Q40_MAX_MODULES), slots: modules * SLOTS_PER_MODULE,
-      drives: drives, writeDrives: writeDrives, perModule: perModule, full: SETTINGS.driveHeight === 'full',
-      servers: servers, enc: enc, enclosures: enclosures, tierDrives: tierDrives,
-      tierTb: s.tierTb || r.tb * frac, tierPct: Math.round(frac * 100), tierDays: Math.round(calc.retentionDays * frac),
-      hddTb: T.hdd().capacity, sasCables: enclosures + drives, tapeLife: T.tapeLife ? T.tapeLife() : 30,
-      rackU: servers * SERVER_U + enclosures * enc.u + modules * MODULE_U
+      years: r.years, retention: calc.retentionDays, tb: r.tb, ltoTb: calc.ltoCapacity, gen: gen, full: full,
+      cartridges: cartridges, cartPerLib: cartPerLib, lib: lib, slots: lib.modules * lib.L.slots,
+      drives: drives, writeDrives: writeDrives, driveMod: driveMod, hbas: Math.max(1, Math.ceil(drives / SETTINGS.hbaConnectors)),
+      tier: tier, servers: tier.list.length, tierTb: tierTb, tierPct: Math.round(frac * 100), tierDays: Math.round(calc.retentionDays * frac),
+      hddTb: SETTINGS.tierDriveTb, tapeLife: T.tapeLife ? T.tapeLife() : 30,
+      rackU: serverU + lib.u
     };
   }
   function retentionText(days) {
     if (days % 365 === 0) { var y = days / 365; return y + plural(y, ' year'); }
     return num(days) + plural(days, ' day');
   }
+  function serverMix(tier) {
+    var counts = {};
+    tier.list.forEach(function (x) { var key = x.s.u + 'U with ' + x.s.bays + ' drive bays'; counts[key] = (counts[key] || 0) + 1; });
+    return Object.keys(counts).map(function (k) { return counts[k] + ' × ' + k; }).join(' and ');
+  }
 
   // ---------- Page 1: build-out drawing (landscape letter) ----------
   function drawing(doc, T, logo, clean) {
-    var d = system(T);
+    var d = system(T), L = d.lib.L, libName = 'Qualstar ' + d.lib.key, single = L.maxModules === 1;
     var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
     function fill(c) { doc.setFillColor(c[0], c[1], c[2]); }
     function stroke(c) { doc.setDrawColor(c[0], c[1], c[2]); }
@@ -92,6 +156,12 @@
       doc.setLineWidth(0.9); fill(C.circle); stroke(C.greenDark); doc.circle(cx, cy, 7, 'FD'); doc.setLineWidth(0.3);
       font('bold', 7.5); color(C.forest); t(String(n), cx, cy + 2.6, { align: 'center' });
     }
+    // Text lines stacked in a box of height h, sized to fit
+    function stack(lines, x, yy, h, maxSize) {
+      var lh = Math.min(maxSize * 1.25, (h - 6) / lines.length), size = Math.min(maxSize, lh / 1.2);
+      var y0 = yy + h / 2 - (lines.length * lh) / 2 + lh * 0.78;
+      lines.forEach(function (ln, i) { font('bold', size); color(ln[1] || C.white); t(ln[0], x, y0 + i * lh); });
+    }
 
     // Background
     fill(C.page); doc.rect(0, 0, W, H, 'F');
@@ -100,29 +170,33 @@
     if (logo) doc.addImage(logo.data, 'PNG', 36, 22, 78, 78 * logo.h / logo.w);
     font('bold', 18); color(C.forest); t('What your Cozaint MARCIA system looks like', 36, 66);
     font('normal', 8.5); color(C.grey);
-    t('Qualstar Q40 tape library · Your system: ' + num(d.cameras) + ' cameras, video kept ' + retentionText(d.retention) + ', ' + num(d.tb) +
+    t(libName + ' tape library · Your system: ' + num(d.cameras) + ' cameras, video kept ' + retentionText(d.retention) + ', ' + num(d.tb) +
       ' TB (terabytes) · ' + d.rackU + 'U of rack space (U = rack unit, 1.75 inches)', 36, 80);
 
     // ---------- Items in the rack, top to bottom ----------
-    var items = [], extraDisk = '';
-    items.push({ type: 'server', idx: 1, u: SERVER_U, call: 1 });
-    if (d.enclosures > 0) items.push({ type: 'enc', idx: 1, u: d.enc.u, call: 2, drives: Math.min(d.tierDrives, d.enc.bays) });
-    var moreEnc = d.enclosures - 1, moreSrv = d.servers - 1;
-    if (moreEnc > 0 && moreEnc <= 2 && moreSrv === 0) {
-      for (var e = 2; e <= d.enclosures; e++) items.push({ type: 'enc', idx: e, u: d.enc.u, call: 2, drives: Math.min(d.enc.bays, d.tierDrives - (e - 1) * d.enc.bays) });
-    } else if (moreEnc > 0 || moreSrv > 0) {
-      extraDisk = '+ ' + (moreEnc > 0 ? moreEnc + ' more disk ' + plural(moreEnc, 'enclosure') : '') +
-        (moreEnc > 0 && moreSrv > 0 ? ' and ' : '') + (moreSrv > 0 ? moreSrv + ' more ' + plural(moreSrv, 'server') : '') + ' (same as above)';
-      items.push({ type: 'band', u: 1, text: extraDisk });
-    }
-    var callBase = d.enclosures > 0 ? 3 : 2, callExp = callBase + 1;
+    var items = [];
+    var srvShown = [];
+    if (d.servers <= MAX_SERVERS_SHOWN) { for (var sv = 0; sv < d.servers; sv++) srvShown.push(sv); }
+    else srvShown = [0, 1, 'band', d.servers - 1];
+    srvShown.forEach(function (i) {
+      if (i === 'band') { var hid = d.servers - 3; items.push({ type: 'band', u: 1, text: '+ ' + hid + ' more Tier-1 ' + plural(hid, 'server') + ' (same as above)' }); return; }
+      var x = d.tier.list[i];
+      items.push({ type: 'server', idx: i, u: x.s.u, size: x.s, drives: x.drives, call: 1 });
+    });
+    var callBase = 2, callExp = 3;
     var shown = [];
-    if (d.modules <= MAX_MODULES_SHOWN) { for (var m = 0; m < d.modules; m++) shown.push(m); }
-    else { shown = [0, 1, 2, 'band', d.modules - 1]; }
+    if (d.lib.modules <= MAX_MODULES_SHOWN) { for (var m = 0; m < d.lib.modules; m++) shown.push(m); }
+    else shown = [0, 1, 2, 'band', d.lib.modules - 1];
     shown.forEach(function (m) {
-      if (m === 'band') { var hidden = d.modules - 4; items.push({ type: 'band', u: 1, text: '+ ' + hidden + ' more ' + plural(hidden, 'module') + (d.libs > 1 ? ', in ' + d.libs + ' libraries' : '') + ' (same as above)', link: true }); return; }
-      var filled = Math.max(0, Math.min(SLOTS_PER_MODULE, d.cartridges - m * SLOTS_PER_MODULE));
-      items.push({ type: 'module', m: m, u: MODULE_U, call: m === 0 ? callBase : callExp, filled: filled });
+      if (m === 'band') {
+        var hidden = d.lib.modules - 4;
+        items.push({ type: 'band', lib: true, u: 1, text: '+ ' + hidden + ' more ' + plural(hidden, 'module') + (d.lib.libs > 1 ? ', in ' + d.lib.libs + ' libraries' : '') + ' (same as above)' });
+        return;
+      }
+      var Lb = Math.floor(m / d.lib.mpl), lm = m % d.lib.mpl;
+      var inLib = Math.max(0, Math.min(d.cartPerLib, d.cartridges - Lb * d.cartPerLib));
+      var filled = Math.max(0, Math.min(L.slots, inLib - lm * L.slots));
+      items.push({ type: 'module', m: m, lm: lm, u: L.u, call: lm === 0 ? callBase : callExp, filled: filled });
     });
 
     // ---------- Geometry ----------
@@ -150,143 +224,126 @@
       var x = frontX + ix, w = iw, yy = it.y, h = it.h;
       if (it.call) { circleNum(it.call, frontX - 12, yy + h / 2); circleNum(it.call, backX - 12, yy + h / 2); }
       if (it.type === 'band') {
-        box(x, yy, w, h, C.dim, C.boxLine, 2);
-        font('bold', Math.min(6.5, h * 0.42)); color(C.label); t(it.text, x + w / 2, yy + h / 2 + 2, { align: 'center' });
-        box(backX + ix, yy, w, h, C.dim, C.boxLine, 2);
+        var bf = it.lib ? C.libDim : C.dim, bs = it.lib ? C.blue : C.boxLine;
+        box(x, yy, w, h, bf, bs, 2); box(backX + ix, yy, w, h, bf, bs, 2);
+        font('bold', Math.min(6.5, h * 0.42)); color(C.label);
+        t(it.text, x + w / 2, yy + h / 2 + 2, { align: 'center' });
         t(it.text, backX + ix + w / 2, yy + h / 2 + 2, { align: 'center' });
         return;
       }
-      box(x, yy, w, h, C.box, C.boxLine, 2);
       if (it.type === 'server') {
-        for (var i = 0; i < 8; i++) {
-          var cx = x + 6 + i * 13.5;
-          box(cx, yy + 4, 10, h - 8, C.part, [90, 98, 105], 1);
-          fill(C.green); doc.circle(cx + 5, yy + h - 7, 1, 'F');
-        }
-        font('bold', 7.5); color(C.white); t('2U SERVER', x + 118, yy + h / 2 - 1);
-        font('bold', 6.5); color(C.green); t('MARCIA software', x + 118, yy + h / 2 + 8);
-      } else if (it.type === 'enc') {
-        var gw = 112, rows = d.enc.rows, cols = d.enc.cols, g2 = 1.4;
-        var bw = (gw - (cols - 1) * g2) / cols, bh = (h - 8 - (rows - 1) * g2) / rows;
-        for (var b = 0; b < rows * cols; b++) {
-          var bx = x + 5 + (b % cols) * (bw + g2), by = yy + 4 + Math.floor(b / cols) * (bh + g2);
-          if (b < it.drives) { box(bx, by, bw, bh, C.bay, [160, 170, 178], 0.5); fill(C.green); doc.circle(bx + bw / 2, by + bh - 2, 0.7, 'F'); }
+        box(x, yy, w, h, C.box, C.boxLine, 2);
+        var sz = it.size, gw = 112, g2 = 1.4;
+        var bw = (gw - (sz.cols - 1) * g2) / sz.cols, bh = (h - 8 - (sz.rows - 1) * g2) / sz.rows;
+        for (var b = 0; b < sz.bays; b++) {
+          var bx = x + 5 + (b % sz.cols) * (bw + g2), by = yy + 4 + Math.floor(b / sz.cols) * (bh + g2);
+          if (b < it.drives) { box(bx, by, bw, bh, C.bay, [160, 170, 178], 0.5); fill(C.green); doc.circle(bx + bw - 2.5, by + bh / 2, 0.8, 'F'); }
           else box(bx, by, bw, bh, C.dim, [55, 61, 66], 0.5);
         }
-        var lx = x + 122;
-        font('bold', 7.2); color(C.white);
-        t(d.enc.u + 'U DISK', lx, yy + h / 2 - 7); t('ENCLOSURE', lx, yy + h / 2 + 1.5);
-        font('bold', 6.8); color(C.green); t(it.drives + ' of ' + d.enc.bays + ' bays', lx, yy + h / 2 + 10);
+        var lines = [[sz.u + 'U TIER-1'], ['SERVER ' + (it.idx + 1)], [it.drives + ' of ' + sz.bays + ' bays', C.green]];
+        if (it.idx === 0) lines.push(['MARCIA software', C.green]);
+        stack(lines, x + 121, yy, h, 7);
       } else if (it.type === 'module') {
+        box(x, yy, w, h, C.lib, C.blue, 2);
         fill(C.blue); doc.rect(x, yy, 3, h, 'F');
-        var sw = (112 - 19 * 1.1) / 20, rh = h > 40 ? (h - 20) / 2 : (h - 10) / 2;
-        for (var s = 0; s < 40; s++) {
-          var sx = x + 8 + (s % 20) * (sw + 1.1), sy = yy + 6 + Math.floor(s / 20) * (rh + 3);
-          if (s < it.filled) box(sx, sy, sw, rh, C.green); else box(sx, sy, sw, rh, C.dim, [55, 61, 66]);
+        var cols = L.slots === 8 ? 8 : L.slots === 24 ? 12 : 20, rws = L.slots / cols;
+        var sw = (112 - (cols - 1) * 1.1) / cols, rh = (h - 8 - (rws - 1) * 1.6) / rws;
+        for (var s = 0; s < L.slots; s++) {
+          var sx = x + 8 + (s % cols) * (sw + 1.1), sy = yy + 4 + Math.floor(s / cols) * (rh + 1.6);
+          if (s < it.filled) box(sx, sy, sw, rh, C.green); else box(sx, sy, sw, rh, C.libDim, [40, 70, 104]);
         }
-        var mx = x + 126, base = it.m === 0;
-        font('bold', 7); color(C.white);
-        t(base ? 'BASE' : 'EXPANSION', mx, yy + 13); t('MODULE · 3U', mx, yy + 21.5);
-        font('bold', 6.8); color(C.green); t(it.filled + ' of 40 slots', mx, yy + 30.5);
-        if (base) {
-          doc.setLineWidth(0.7); box(mx - 1, yy + h - 17, 50, 11, [15, 32, 52], C.blue, 2); doc.setLineWidth(0.3);
-          font('normal', 5.8); color(C.white); t('QUALSTAR Q40', mx + 24, yy + h - 9.6, { align: 'center' });
-        }
+        var base = it.lm === 0;
+        var ml = single ? [[d.lib.key + ' LIBRARY'], [L.u + 'U']] : [[base ? 'BASE' : 'EXPANSION'], ['MODULE · ' + L.u + 'U']];
+        ml.push([it.filled + ' of ' + L.slots + ' slots', C.green]);
+        if (base && h >= 40) ml.push(['QUALSTAR ' + d.lib.key, [170, 200, 240]]);
+        stack(ml, x + 124, yy, h, 6.6);
       }
     });
 
+    // LTO library bracket: all modules (base and expansion) share one color and one label
+    var libItems = items.filter(function (it) { return it.type === 'module' || (it.type === 'band' && it.lib); });
+    if (libItems.length) {
+      var lt = libItems[0].y, lb = libItems[libItems.length - 1].y + libItems[libItems.length - 1].h, bxk = 30;
+      path([[bxk + 5, lt], [bxk, lt], [bxk, lb], [bxk + 5, lb]], C.blue, 1.4);
+      var lbl = d.lib.libs > 1 ? d.lib.libs + ' LTO LIBRARIES' : 'LTO LIBRARY';
+      font('bold', 7); color(C.blue);
+      var tw0 = doc.getTextWidth(lbl);
+      if (lb - lt > tw0 + 4) doc.text(lbl, bxk - 3, (lt + lb) / 2 + tw0 / 2, { angle: 90 });
+    }
+
     // ---------- Back of rack ----------
-    var sasSockets = [], sasTargets = [], expSockets = {}, netSocket = null, ethSocket = null;
+    var sasTargets = [], expSockets = {}, netSocket = null, ethSocket = null, srv1 = null;
     function partLabel(str, x, yy, size, c) { font('bold', size || 5.6); color(c || C.label); t(str, x, yy); }
-    var drawnDrives = [];
     items.forEach(function (it) {
       var x = backX + ix, w = iw, yy = it.y, h = it.h;
       if (it.type === 'band') return;
-      box(x, yy, w, h, C.box, C.boxLine, 2);
       if (it.type === 'server') {
-        netSocket = [x + 14, yy + h * 0.5];
-        socket(netSocket[0], netSocket[1], C.blue);
-        partLabel('NETWORK', x + 4, yy + h - 4, 5);
-        box(x + 32, yy + 5, 34, h - 10, C.part, C.boxLine, 1.5); partLabel('POWER', x + 49, yy + h / 2 + 2, 5.2);
-        box(x + 70, yy + 5, 34, h - 10, C.part, C.boxLine, 1.5); partLabel('POWER', x + 87, yy + h / 2 + 2, 5.2);
-        doc.text('', 0, 0);
-        it.cardX = x + 112; it.cardY = yy + 3; it.cardH = h - 6;
-      } else if (it.type === 'enc') {
-        var ih = h * 0.46;
-        box(x + 5, yy + 4, 82, ih - 2, C.part, C.boxLine, 1.5); box(x + 93, yy + 4, 82, ih - 2, C.part, C.boxLine, 1.5);
-        partLabel('INPUT/OUTPUT MODULE 1', x + 9, yy + 11, 4.8, C.white); partLabel('INPUT/OUTPUT MODULE 2', x + 97, yy + 11, 4.8, C.white);
-        var sy = yy + 4 + (ih - 2) * 0.68;
-        socket(x + 63, sy, C.orange); socket(x + 71, sy, C.boxLine); socket(x + 79, sy, C.boxLine);
-        socket(x + 151, sy, C.boxLine); socket(x + 159, sy, C.boxLine); socket(x + 167, sy, C.boxLine);
-        sasTargets.push({ x: x + 63, y: sy, under: yy + 4 + ih + 1, kind: 'enc' });
-        box(x + 5, yy + ih + 5, 82, h - ih - 9, C.part, C.boxLine, 1.5); box(x + 93, yy + ih + 5, 82, h - ih - 9, C.part, C.boxLine, 1.5);
-        partLabel('POWER', x + 46, yy + ih + (h - ih) / 2 + 3, 5.2); partLabel('POWER', x + 134, yy + ih + (h - ih) / 2 + 3, 5.2);
-        doc.text('', 0, 0);
+        box(x, yy, w, h, C.box, C.boxLine, 2);
+        socket(x + 10, yy + h * 0.45, C.blue);
+        if (it.idx === 0) netSocket = [x + 10, yy + h * 0.45];
+        partLabel('NETWORK', x + 2, yy + h - 3, 3.3);
+        box(x + 20, yy + 4, 21, h - 8, C.part, C.boxLine, 1.5); partLabel('POWER', x + 22.5, yy + h / 2 + 1.5, 4.4);
+        box(x + 43, yy + 4, 21, h - 8, C.part, C.boxLine, 1.5); partLabel('POWER', x + 45.5, yy + h / 2 + 1.5, 4.4);
+        // Hardware RAID controller card, one in every Tier-1 server
+        doc.setLineWidth(0.6); box(x + 67, yy + 3, 50, h - 6, C.raid, C.raidLine, 1.5); doc.setLineWidth(0.3);
+        stack([['HARDWARE RAID'], ['CONTROLLER']], x + 70, yy + 3, h - 6, 5.4);
+        if (it.idx === 0) { srv1 = it; it.cardX = x + 120; it.cardY = yy + 3; it.cardH = h - 6; }
       } else if (it.type === 'module') {
+        box(x, yy, w, h, C.lib, C.blue, 2);
         fill(C.blue); doc.rect(x, yy, 3, h, 'F');
-        var m = it.m, base = m === 0, lastShown = it === items[items.length - 1] || m === d.modules - 1;
-        var rowH = (h - 8) / 3 - 1.5;
-        var rowsUsed = [];
-        for (var k = 0; k < d.drives; k++) {
-          var mod = Math.floor(k / d.perModule);
-          if (mod === m) rowsUsed.push(k);
-        }
+        var m = it.m, base = it.lm === 0, lastInLib = it.lm === d.lib.mpl - 1 || m === d.lib.modules - 1;
+        var rowsN = L.hh, rowH = (h - 8 - (rowsN - 1) * 1.5) / rowsN, span = d.full ? 2 : 1;
         var row = 0;
-        rowsUsed.forEach(function (k) {
-          var span = d.full ? 2 : 1;
+        for (var k = 0; k < d.drives; k++) {
+          if (d.driveMod[k] !== m || row + span > rowsN) continue;
           var ry = yy + 4 + row * (rowH + 1.5), rh = rowH * span + 1.5 * (span - 1);
           doc.setLineWidth(0.6); box(x + 6, ry, 104, rh, C.blueFill, C.blue, 1.5); doc.setLineWidth(0.3);
-          font('bold', 5.4); color(C.white);
-          t(d.gen + ' DRIVE ' + (k + 1) + ' · ' + (k < d.writeDrives ? 'WRITES' : 'STANDBY') + (d.full ? ' (FULL-HEIGHT)' : ''), x + 10, ry + rh / 2 + 2);
+          var dl = [[d.gen + ' DRIVE ' + (k + 1) + ' · ' + (k < d.writeDrives ? 'WRITES' : 'STANDBY')]];
+          if (d.full) dl.push(['FULL-HEIGHT', [170, 200, 240]]);
+          stack(dl, x + 10, ry, rh, 5.4);
           socket(x + 104, ry + rh / 2, C.orange);
-          sasTargets.push({ x: x + 104, y: ry + rh / 2, kind: 'drive' });
-          drawnDrives.push(k);
+          sasTargets.push({ x: x + 104, y: ry + rh / 2 });
           row += span;
-        });
-        for (; row < 3; row++) {
+        }
+        for (; row < rowsN; row++) {
           var ey = yy + 4 + row * (rowH + 1.5);
-          box(x + 6, ey, 104, rowH, C.dim, C.boxLine, 1.5);
-          font('bold', 5.2); color([95, 104, 110]); t('EMPTY DRIVE BAY', x + 10, ey + rowH / 2 + 2);
+          box(x + 6, ey, 104, rowH, C.libDim, [40, 70, 104], 1.5);
+          font('bold', Math.min(5.2, rowH * 0.5)); color([110, 130, 155]); t('EMPTY DRIVE BAY', x + 10, ey + rowH / 2 + 2);
         }
         // middle column: control (base) / expansion connectors
-        box(x + 114, yy + 4, 36, h - 8, C.part, C.boxLine, 1.5);
+        box(x + 114, yy + 4, 36, h - 8, C.libPart, C.blue, 1.5);
         if (base) {
-          ethSocket = [x + 119, yy + h * 0.36];
-          socket(ethSocket[0], ethSocket[1], C.blue); partLabel('ETHERNET', x + 124, yy + h * 0.36 + 2, 4.4, C.white);
-          partLabel('CONTROL', x + 122, yy + h * 0.72, 4.8, C.white);
+          ethSocket = ethSocket || [x + 119, yy + h * 0.36];
+          socket(x + 119, yy + h * 0.36, C.blue); partLabel('ETHERNET', x + 124, yy + h * 0.36 + 2, 4.4, C.white);
+          if (h > 46) partLabel('CONTROL', x + 122, yy + h * 0.72, 4.8, C.white);
         } else {
           expSockets['up' + m] = [x + 119, yy + 11];
           socket(x + 119, yy + 11, C.purple); partLabel('EXPANSION', x + 124, yy + 13, 4.4, C.white);
         }
-        if (!lastShown && d.modules > 1) {
+        if (!single && !lastInLib) {
           expSockets['down' + m] = [x + 119, yy + h - 11];
           socket(x + 119, yy + h - 11, C.purple); partLabel('EXPANSION', x + 124, yy + h - 9, 4.4, C.white);
         }
         // right column: power
-        if (base) {
-          box(x + 153, yy + 4, 23, (h - 11) / 2, C.part, C.boxLine, 1.5); partLabel('POWER', x + 155.5, yy + 4 + (h - 11) / 4 + 2, 4.8);
-          box(x + 153, yy + 7 + (h - 11) / 2, 23, (h - 11) / 2, C.part, C.boxLine, 1.5); partLabel('POWER', x + 155.5, yy + 7 + 3 * (h - 11) / 4 + 2, 4.8);
+        if (base && h > 30) {
+          box(x + 153, yy + 4, 23, (h - 11) / 2, C.libPart, C.blue, 1.5); partLabel('POWER', x + 155.5, yy + 4 + (h - 11) / 4 + 2, 4.8);
+          box(x + 153, yy + 7 + (h - 11) / 2, 23, (h - 11) / 2, C.libPart, C.blue, 1.5); partLabel('POWER', x + 155.5, yy + 7 + 3 * (h - 11) / 4 + 2, 4.8);
         } else {
-          box(x + 153, yy + 4, 23, h - 8, C.part, C.boxLine, 1.5); partLabel('POWER', x + 155.5, yy + h / 2 + 2, 4.8);
+          box(x + 153, yy + 4, 23, h - 8, C.libPart, C.blue, 1.5); partLabel('POWER', x + 155.5, yy + h / 2 + 2, 4.8);
         }
-        doc.text('', 0, 0);
       }
     });
 
-    // SAS adapter card(s) on the server, one socket per cable drawn
-    var srv = items[0];
-    var nCables = sasTargets.length;
-    var cards = Math.max(1, Math.ceil(nCables / SETTINGS.sasCardConnectors));
-    doc.setLineWidth(0.6); box(srv.cardX, srv.cardY, 58, srv.cardH, C.card, C.greenDark, 1.5); doc.setLineWidth(0.3);
-    font('bold', 5.8); color(C.white);
-    var cardLabel = cards > 1 ? [cards + ' SAS', 'ADAPTER', 'CARDS'] : ['SAS', 'ADAPTER', 'CARD'];
-    cardLabel.forEach(function (ln, i) { t(ln, srv.cardX + 26, srv.cardY + srv.cardH / 2 - 5 + i * 6.5, { align: 'center' }); });
+    // SAS adapter card (HBA) in server 1: one socket per tape drive cable drawn
+    var nCables = sasTargets.length, sasSockets = [];
+    doc.setLineWidth(0.6); box(srv1.cardX, srv1.cardY, 56, srv1.cardH, C.card, C.greenDark, 1.5); doc.setLineWidth(0.3);
+    stack([[d.hbas > 1 ? d.hbas + ' SAS ADAPTER' : 'SAS ADAPTER'], [d.hbas > 1 ? 'CARDS (HBA)' : 'CARD (HBA)']], srv1.cardX + 3, srv1.cardY, srv1.cardH, 5.4);
     for (var c = 0; c < nCables; c++) {
-      var syy = srv.cardY + 5 + (srv.cardH - 10) * (nCables === 1 ? 0.5 : c / (nCables - 1));
-      sasSockets.push([srv.cardX + 55, syy]);
+      var syy = srv1.cardY + 4 + (srv1.cardH - 8) * (nCables === 1 ? 0.5 : c / (nCables - 1));
+      sasSockets.push([srv1.cardX + 53, syy]);
     }
 
-    // Purple library expansion links
+    // Purple library expansion links (within each library)
     var mods = items.filter(function (it) { return it.type === 'module'; });
     for (var q = 0; q < mods.length - 1; q++) {
       var a = expSockets['down' + mods[q].m], bUp = expSockets['up' + mods[q + 1].m];
@@ -296,12 +353,11 @@
       doc.setLineDashPattern([], 0);
     }
 
-    // Orange SAS cables, routed to the right of the back rack
-    var chan0 = backX + rackW + 8;
+    // Orange SAS cables, routed to the right of the back rack: server 1 to each tape drive
+    var chan0 = backX + rackW + 8, step = Math.min(5.5, 40 / Math.max(1, nCables));
     sasTargets.forEach(function (tg, k) {
-      var s0 = sasSockets[k], xc = chan0 + k * 5.5;
-      if (tg.kind === 'enc') path([[s0[0], s0[1]], [xc, s0[1]], [xc, tg.under + 3], [tg.x, tg.under + 3], [tg.x, tg.y]], C.orange);
-      else path([[s0[0], s0[1]], [xc, s0[1]], [xc, tg.y], [tg.x, tg.y]], C.orange);
+      var s0 = sasSockets[k], xc = chan0 + k * step;
+      path([[s0[0], s0[1]], [xc, s0[1]], [xc, tg.y], [tg.x, tg.y]], C.orange, nCables > 8 ? 1 : 1.6);
       socket(s0[0], s0[1], C.orange); socket(tg.x, tg.y, C.orange);
     });
 
@@ -315,7 +371,7 @@
       arrowUp(netSocket[0], vmsY + vmsH, C.blue); socket(netSocket[0], netSocket[1], C.blue);
     }
     if (ethSocket) {
-      var mgX = chan0 + nCables * 5.5 + 6, baseIt = mods[0];
+      var mgX = chan0 + nCables * step + 6, baseIt = mods[0];
       path([[ethSocket[0], ethSocket[1]], [ethSocket[0], baseIt.y + 2], [mgX, baseIt.y + 2], [mgX, rackTop - 2]], C.blue);
       arrowUp(mgX, rackTop - 7, C.blue); socket(ethSocket[0], ethSocket[1], C.blue);
       font('bold', 6); color(C.blue); t('to management network', mgX, rackTop - 11, { align: 'center' });
@@ -323,26 +379,29 @@
 
     // ---------- Callouts on the right ----------
     var cx0 = 550, tx = 566, tw = W - 36 - tx;
-    var ser = d.servers, encs = d.enclosures, exps = d.modules - d.libs;
-    var driveWord = d.drives + ' ' + d.gen + ' (' + genLong(d.ltoTb) + ') tape ' + plural(d.drives, 'drive') + ', ' +
+    var ser = d.servers, exps = d.lib.modules - d.lib.libs;
+    var driveWord = d.drives + ' ' + d.gen + ' (' + genLong(d.gen) + ') ' + (d.full ? 'full-height' : 'half-height') + ' tape ' + plural(d.drives, 'drive') + ', ' +
       d.writeDrives + ' writing' + (d.drives > d.writeDrives ? ' and ' + (d.drives - d.writeDrives) + ' standby' : '');
     var calls = [
-      { n: 1, it: items[0], title: (ser > 1 ? ser + ' × 2U servers' : '2U server') + ' running MARCIA software',
-        body: 'Takes in the camera video and decides what stays on disk and what goes to tape. Back: its SAS (Serial Attached SCSI) adapter ' +
-          plural(cards, 'card') + ' ' + plural(cards, 'sends', 'send') + ' out ' + d.sasCables + ' SAS ' + plural(d.sasCables, 'cable') + '.' }
+      { n: 1, it: items[0], title: (ser > 1 ? ser + ' Tier-1 servers' : d.tier.list[0].s.u + 'U Tier-1 server') + ' running MARCIA software',
+        body: 'Takes in the camera video and decides what stays on disk and what goes to tape. ' + (ser > 1 ? 'Sizes: ' + serverMix(d.tier) + '. ' : '') +
+          'Front: ' + num(d.tier.drives) + ' hard drives of ' + d.hddTb + ' TB, the disk tier (Tier-1) for the newest ' + d.tierPct + '% of the video (' + num(d.tierTb) +
+          ' TB, about the last ' + num(d.tierDays) + ' days), protected by RAID 6 (Redundant Array of Independent Disks). Back: a hardware RAID controller card in ' +
+          (ser > 1 ? 'each server; server 1 also has' : 'the server, and') + ' the SAS (Serial Attached SCSI) adapter ' + plural(d.hbas, 'card') +
+          ' (HBA, host bus adapter), with one SAS cable to each tape drive (' + d.drives + ').' }
     ];
-    if (encs > 0) calls.push({ n: 2, it: items[1], title: 'Disk tier: ' + (encs > 1 ? encs + ' × ' : '') + d.enc.u + 'U disk ' + plural(encs, 'enclosure'),
-      body: num(d.tierDrives) + ' hard drives of ' + d.hddTb + ' TB (' + num(d.tierDrives) + ' of ' + num(encs * d.enc.bays) + ' bays): the newest ' + d.tierPct +
-        '% of the video (' + num(d.tierTb) + ' TB, about the last ' + num(d.tierDays) + ' days). Back: ' + encs + ' SAS ' + plural(encs, 'cable') + ' from the server.' });
-    calls.push({ n: callBase, it: mods[0], title: (d.libs > 1 ? d.libs + ' \u00d7 ' : '') + 'Qualstar Q40 Base ' + plural(d.libs, 'Module') + ' (3U' + (d.libs > 1 ? ' each' : '') + ')',
-      body: (d.libs > 1 ? 'A Q40 library holds up to ' + Q40_MAX_MODULES + ' modules (' + Q40_MAX_MODULES * SLOTS_PER_MODULE + ' slots), so this system uses ' + d.libs + ' libraries, each with its own base module. ' : '') +
-        'Robot, control panel and 40 cartridge slots. Back: ' + (d.drives <= d.perModule ? 'the ' : '') + driveWord + ', each with its own SAS cable from the server' +
-        (d.drives > d.perModule ? ' (the drives fill the base module and continue into the expansion modules)' : '') + '.' });
-    if (exps > 0) calls.push({ n: callExp, it: mods[1], title: (exps > 1 ? exps + ' × ' : '') + 'Qualstar Q40 Expansion ' + plural(exps, 'Module') + ' (3U' + (exps > 1 ? ' each' : '') + ')',
-      body: '40 more cartridge slots' + (exps > 1 ? ' each' : '') + '. Linked to the base module by expansion connection cables, so ' +
-        (d.libs > 1 ? 'the modules of each library work together with one robot.' : 'all ' + d.modules + ' modules work as one library with one robot.') });
+    var libsTxt = d.lib.libs > 1 ? d.lib.libs + ' × ' : '';
+    calls.push({ n: callBase, it: mods[0],
+      title: single ? libName + ' tape library (' + L.u + 'U)' : libsTxt + libName + ' base ' + plural(d.lib.libs, 'module') + ' (' + L.u + 'U' + (d.lib.libs > 1 ? ' each' : '') + ')',
+      body: (d.lib.libs > 1 ? 'A ' + d.lib.key + ' library holds up to ' + L.maxModules + ' modules (' + num(L.maxModules * L.slots) + ' slots), so this system uses ' + d.lib.libs + ' libraries, each with its own base module. ' : '') +
+        'Robot, control panel and ' + L.slots + ' cartridge slots. Back: ' + driveWord + ', each with its own SAS cable from server 1' +
+        (d.drives > d.lib.per * d.lib.libs ? ' (the drives continue into the expansion modules)' : '') + '.' +
+        (single ? '' : ' All the modules in blue make up ' + (d.lib.libs > 1 ? 'the LTO libraries.' : 'one LTO library.')) });
+    if (exps > 0) calls.push({ n: callExp, it: mods[1] || mods[0], title: (exps > 1 ? exps + ' × ' : '') + libName + ' expansion ' + plural(exps, 'module') + ' (' + L.u + 'U' + (exps > 1 ? ' each' : '') + ')',
+      body: L.slots + ' more cartridge slots' + (exps > 1 ? ' each' : '') + ', and room for more tape drives. Linked to the base module by expansion cables (purple), so ' +
+        (d.lib.libs > 1 ? 'the modules of each library work together with one robot.' : 'all ' + d.lib.modules + ' modules work as one library with one robot.') });
     var free = d.slots - d.cartridges;
-    calls.push({ n: (exps > 0 ? callExp : callBase) + 1, it: null, title: num(d.cartridges) + ' Cozaint Certified ' + d.gen + ' ' + plural(d.cartridges, 'cartridge') + ', ' + d.ltoTb + ' TB each',
+    calls.push({ n: (exps > 0 ? callExp : callBase) + 1, it: null, title: num(d.cartridges) + ' Cozaint LTO tape ' + plural(d.cartridges, 'cartridge') + ', ' + d.ltoTb + ' TB each',
       body: num(d.cartridges) + ' of the ' + num(d.slots) + ' slots used (green): the full ' + num(d.tb) + ' TB.' +
         (free > 0 ? ' The ' + num(free) + ' empty ' + plural(free, 'slot') + ' leave room to grow.' : '') });
     var cy = rackTop + 6;
@@ -354,22 +413,22 @@
       var tl = doc.splitTextToSize(clean(cl.title), tw);
       tl.forEach(function (ln, i) { doc.text(ln, tx, cy + 3 + i * 10.5); });
       var by = cy + 3 + tl.length * 10.5;
-      font('normal', 7.4); color(C.grey);
+      font('normal', 7.2); color(C.grey);
       var bl = doc.splitTextToSize(clean(cl.body), tw);
-      bl.forEach(function (ln, i) { doc.text(ln, tx, by + i * 9.6); });
-      cy = by + bl.length * 9.6 + 12;
+      bl.forEach(function (ln, i) { doc.text(ln, tx, by + i * 9.2); });
+      cy = by + bl.length * 9.2 + 11;
     });
 
     // ---------- Cable key ----------
-    var ky = Math.max(rackBottom, cy - 6) + 14;
-    var links = d.modules - d.libs;
+    var ky = Math.min(H - 64, Math.max(rackBottom, cy - 6) + 14);
+    var links = d.lib.modules - d.lib.libs;
     font('bold', 8.5); color(C.forest); t('Cable key (back of rack)', 36, ky);
     var keyY = ky + 5, keyH = 30;
     doc.setLineWidth(0.6); box(36, keyY, W - 72, keyH, C.white, [216, 221, 212], 4); doc.setLineWidth(0.3);
     var keys = [
-      [C.orange, 'SAS cables (' + d.sasCables + '): server to disk ' + plural(encs, 'enclosure') + ', and server to each tape drive'],
-      [C.purple, links > 0 ? 'Library expansion links (' + links + '): ' + (d.libs > 1 ? 'tie the modules of each library together' : 'tie the ' + d.modules + ' modules into one library') : 'Library expansion links (0): one module, so none needed'],
-      [C.blue, 'Network (' + (ser + 1) + '): VMS server & camera network to the ' + plural(ser, 'server') + '; library management']
+      [C.orange, 'SAS cables (' + d.drives + '): from the SAS adapter ' + plural(d.hbas, 'card') + ' (HBA) in server 1 to each tape drive'],
+      [C.purple, links > 0 ? 'Library expansion links (' + links + '): ' + (d.lib.libs > 1 ? 'tie the modules of each library together' : 'tie the ' + d.lib.modules + ' modules into one library') : 'Library expansion links (0): one module, so none needed'],
+      [C.blue, 'Network (' + (ser + d.lib.libs) + '): VMS server & camera network to the ' + plural(ser, 'server') + '; library management']
     ];
     var colW = (W - 72) / 3;
     keys.forEach(function (k, i) {
@@ -380,43 +439,55 @@
       ln.forEach(function (l, j) { doc.text(l, kx + 24, keyY + keyH / 2 + 2.5 - (ln.length - 1) * 4.2 + j * 8.4); });
     });
     font('normal', 6); color(C.grey);
-    t('Illustration for planning, not to scale; back-panel layouts simplified and power cords not shown. Library per Qualstar Q40 specifications.', W - 36, keyY + keyH + 10, { align: 'right' });
+    t('Illustration for planning, not to scale; back-panel layouts simplified and power cords not shown. Library per ' + libName + ' specifications.', W - 36, keyY + keyH + 10, { align: 'right' });
   }
 
   // ---------- Glossary (portrait pages at the end) ----------
   function glossary(doc, T, imgs, clean, colors) {
-    var d = system(T);
+    var d = system(T), L = d.lib.L, libName = 'Qualstar ' + d.lib.key, single = L.maxModules === 1;
     var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 50;
     var GREEN = colors.green, FOREST = colors.forest, GREY = colors.grey;
-    var tierDaysText = 'about the last ' + num(d.tierDays) + ' days for your system';
+    var big = d.tier.list[0].s;
+    var gd = SETTINGS.glossaryDrive;
+    var raid = 'RAID 6 (Redundant Array of Independent Disks, level 6)';
+    // [picture, title, text, shown, photo credit (Qualstar only)]
     var entries = [
-      ['photo-server', 'Server (2U)', 'A computer built to sit in a rack. In this system it runs the MARCIA software, takes in the camera video and sends it to the disk enclosure and the tape library.', 'Dell PowerEdge R760xs.', 'Dell'],
+      ['photo-ref-server-' + big.u + 'u' + big.bays, 'Tier-1 server', 'A computer built to sit in a rack. It runs the MARCIA software, takes in the camera video and holds the hard drives of the disk tier (Tier-1) inside it, so no separate disk box is needed. Sizes: 2U with 12 drive bays, 3U with 16 and 4U with 24. Your system: ' +
+        serverMix(d.tier) + '.', 'a reference picture of a ' + big.u + 'U unit with ' + big.bays + ' drive bays, to show what this kind of equipment looks like.', null, { draw: 'server', size: big }],
       ['drawing-marcia-software', 'MARCIA software', 'Cozaint’s software. It decides what video stays on hard drives for instant playback and what moves to tape for long-term keeping, and it keeps track of where every piece of video is.'],
-      ['photo-sas-adapter', 'SAS adapter card (host bus adapter)', 'A card that plugs into the server and gives it SAS (Serial Attached SCSI, Small Computer System Interface) ports. SAS cables from these ports connect the server to the disk enclosure and the tape drives.', 'a Broadcom HBA 9500 series SAS adapter card.', 'Broadcom'],
-      ['photo-sas-cable', 'SAS cable', 'The cable that carries data between the server and the disk enclosure or a tape drive. Shown in orange in the system drawing.', 'Sans Digital CB-SAN-44TO441M, a 1-meter mini-SAS HD (SFF-8644 to SFF-8644) cable.', 'Sans Digital'],
-      [d.enc.photo || 'vector-enclosure', 'Disk enclosure (JBOD)', 'A box that holds hard drives and connects them to the server. JBOD means “just a bunch of disks”: the enclosure holds the drives, and the server and MARCIA manage them.', d.enc.photo ? d.enc.shown : 'drawing of ' + d.enc.shown, d.enc.photo ? 'Supermicro' : null],
-      ['photo-hard-drive', 'Hard drive (3.5-inch, ' + d.hddTb + ' TB)', 'A spinning disk that stores data. Each drive here holds ' + d.hddTb + ' terabytes (TB). The ' + num(d.tierDrives) + ' drives together keep the newest ' + d.tierPct + '% of the video.', 'a Seagate Exos 3.5-inch enterprise hard drive.', 'Seagate'],
-      ['drawing-disk-tier', 'Disk tier', 'The small amount of fast hard-drive storage that holds the newest video (' + tierDaysText + ') so it can be played back instantly. Older video lives on tape.'],
-      ['drawing-tape-library', 'Tape library (Qualstar Q40)', 'A robot-operated cabinet that holds tape cartridges and tape drives. It loads cartridges into the drives automatically. The Q40 is built from stackable 3U modules.'],
-      ['photo-q40-base-module', 'Base module', 'The first module of the library. It holds the robot, the control panel, 40 cartridge slots and the tape drives.', 'Qualstar Q40 base module, front view.', 'Qualstar'],
-      ['drawing-expansion-module', 'Expansion module', 'A module that stacks under the base module and adds 40 more cartridge slots. Modules are linked with expansion cables (purple in the drawing) so they work as one library.', 'drawing of a Qualstar Q40 expansion module.'],
-      ['photo-lto-drive', d.gen + ' tape drive (' + (d.full ? 'full-height' : 'half-height') + ')', 'The device that writes video to tape cartridges and reads it back. ' + d.gen + ' is ' + genLong(d.ltoTb) + ' (Linear Tape-Open). ' +
-        (d.full ? 'Full-height means it takes the full height of a drive bay. ' : 'Half-height means it takes half the height of a full-size drive. ') +
-        (d.drives > d.writeDrives ? (d.writeDrives === 1 ? 'One drive writes; ' : d.writeDrives + ' drives write; ') + (d.drives - d.writeDrives === 1 ? 'one more is a standby.' : (d.drives - d.writeDrives) + ' more are standbys.') : ''),
-        'IBM LTO-10 tape drive. Qualstar’s Q Series drive assemblies are IBM drives in a Qualstar sled.', 'IBM'],
-      ['photo-lto-cartridge', d.gen + ' cartridge (Cozaint Certified)', 'The tape itself, in a small plastic case. Each ' + d.gen + ' cartridge here holds ' + d.ltoTb + ' TB. Cartridges on the shelf use no power and are rated for ' + d.tapeLife + ' years in archive.', d.gen === 'LTO-10' ? null : 'Cozaint Certified LTO-10 cartridge (other generations look the same).'],
-      ['drawing-cartridge-slot', 'Cartridge slot', 'A storage space for one cartridge inside the library. Green slots in the drawing hold cartridges; dark slots are free for growth.'],
-      ['drawing-rack-unit', 'Rack unit (U)', 'The standard height measure for equipment in a rack: 1U equals 1.75 inches. A 2U server is 3.5 inches tall. This whole system takes ' + d.rackU + 'U.'],
-      ['photo-ethernet-cable', 'Ethernet and management network', 'Ethernet is the ordinary network cable and plug. The library’s Ethernet port connects to the management network so staff can check its status and settings from a web browser.', 'a standard Ethernet network cable with its RJ45 plug.', 'Wikimedia Commons (public domain)'],
-      ['drawing-vms', 'VMS server & camera network', 'Your existing video system: the cameras and the VMS (video management system) server that records them. It sends the video to the MARCIA server.']
+      ['photo-hard-drive', 'Hard drive (3.5-inch, ' + d.hddTb + ' TB)', 'A spinning disk that stores data. Each drive here holds ' + d.hddTb + ' terabytes (TB). Your ' + num(d.tier.drives) + ' drives sit inside the Tier-1 ' +
+        plural(d.servers, 'server') + ' and together keep the newest ' + d.tierPct + '% of the video.', 'a 3.5-inch enterprise hard drive.'],
+      ['vector-raid', 'Hardware RAID controller card', 'A card inside each Tier-1 server that runs the server’s hard drives as ' + raid + ': the drives work in groups of ' + SETTINGS.raidGroup + ', ' +
+        SETTINGS.raidData + ' holding video and ' + (SETTINGS.raidGroup - SETTINGS.raidData) + ' holding protection data, so the video survives even if two drives in a group fail. It connects to the drives inside the server, so it needs no outside cables.', 'a drawing of a controller card.', null, { draw: 'raid' }],
+      ['photo-sas-adapter', 'SAS adapter card (HBA, host bus adapter)', 'A card in Tier-1 server 1 that gives it SAS (Serial Attached SCSI, Small Computer System Interface) ports. Its SAS cables go only to the tape library: one cable to each tape drive.', 'a SAS adapter card with outside connectors.'],
+      ['photo-sas-cable', 'SAS cable', 'The cable that carries data between the SAS adapter card and a tape drive. Shown in orange in the system drawing.', 'a 1-meter mini-SAS HD cable.'],
+      ['drawing-disk-tier', 'Disk tier (Tier-1)', 'The small amount of fast hard-drive storage that holds the newest video (about the last ' + num(d.tierDays) + ' days for your system) so it can be played back instantly. Older video lives on tape. It needs about ' +
+        Math.round(SETTINGS.raidGroup / SETTINGS.raidData * 100 - 100) + '% more raw disk than the video it holds, for the RAID protection.'],
+      [d.lib.key === 'Q24' ? 'photo-q24-library' : 'drawing-tape-library', 'Tape library (' + libName + ')', 'A robot-operated cabinet that holds tape cartridges and tape drives and loads the cartridges into the drives automatically. ' +
+        (single ? 'The ' + d.lib.key + ' is a single ' + L.u + 'U unit with ' + L.slots + ' cartridge slots.' : 'The ' + d.lib.key + ' is built from stackable ' + L.u + 'U modules of ' + L.slots + ' slots each; in the drawing every module of the library has the same blue color.'),
+        d.lib.key === 'Q24' ? 'Qualstar Q24 tape library, front view.' : null, d.lib.key === 'Q24' ? 'Qualstar' : null]
     ];
+    if (!single) {
+      entries.push([d.lib.key === 'Q80' ? 'photo-q80-base-module' : 'photo-q40-base-module', 'Base module', 'The first module of the library. It holds the robot, the control panel, ' + L.slots + ' cartridge slots and the first tape drives.',
+        'Qualstar ' + d.lib.key + ' base module.', 'Qualstar']);
+      entries.push(['drawing-expansion-module', 'Expansion module', 'A module that stacks under the base module and adds ' + L.slots + ' more cartridge slots and room for more tape drives. Modules are linked with expansion cables (purple in the drawing) so they work as one library.']);
+    }
+    entries.push(['photo-lto9-drive', gd + ' tape drive', 'The device that writes video to tape cartridges and reads it back. LTO means Linear Tape-Open. Drives come half-height or full-height (taking half or all of a drive bay). Your system uses ' +
+      num(d.drives) + ' ' + d.gen + ' ' + (d.full ? 'full-height' : 'half-height') + ' ' + plural(d.drives, 'drive') +
+      (d.drives > d.writeDrives ? ': ' + (d.writeDrives === 1 ? 'one writes' : d.writeDrives + ' write') + ' and ' + (d.drives - d.writeDrives === 1 ? 'one is a standby.' : (d.drives - d.writeDrives) + ' are standbys.') : '.') +
+      ' Drives of each generation look much the same.', 'an ' + gd + ' tape drive.', null, { draw: 'drive' }]);
+    entries.push(['photo-lto-cartridge', 'Cozaint LTO tape cartridge', 'The tape itself, in a small plastic case. Each cartridge in your system holds ' + d.ltoTb + ' TB. Cartridges on the shelf use no power and are rated for ' + d.tapeLife + ' years in archive.', 'a Cozaint LTO tape cartridge.']);
+    entries.push(['drawing-cartridge-slot', 'Cartridge slot', 'A storage space for one cartridge inside the library. Green slots in the drawing hold cartridges; dark slots are free for growth.']);
+    entries.push(['drawing-rack-unit', 'Rack unit (U)', 'The standard height measure for equipment in a rack: 1U equals 1.75 inches. A 2U server is 3.5 inches tall. This whole system takes ' + d.rackU + 'U.']);
+    entries.push(['photo-ethernet-cable', 'Ethernet and management network', 'Ethernet is the ordinary network cable and plug. The library’s Ethernet port connects to the management network so staff can check its status and settings from a web browser.', 'a standard Ethernet network cable with its RJ45 plug.']);
+    entries.push(['drawing-vms', 'VMS server & camera network', 'Your existing video system: the cameras and the VMS (video management system) server that records them. It sends the video to the MARCIA server.']);
 
     doc.addPage('letter', 'p');
     var y = M;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
     doc.text('Glossary', M, y + 6); y += 24;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
-    doc.splitTextToSize(clean('Each part in the system drawing. Hardware entries show a photo of the actual product; each photo belongs to the maker named under it. Entries that are ideas rather than one product show a simple drawing.'), W - 2 * M)
+    doc.splitTextToSize(clean('Each part in the system drawing. Photos are reference pictures that show what each kind of part looks like; the equipment supplied may look different. Entries that are ideas rather than one product show a simple drawing.'), W - 2 * M)
       .forEach(function (ln) { doc.text(ln, M, y); y += 12; });
     y += 10;
 
@@ -427,14 +498,15 @@
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
       var bl = doc.splitTextToSize(clean(e[2]), tw);
       doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5);
-      var sl = e[3] ? doc.splitTextToSize(clean('Shown: ' + e[3]), tw) : [];
+      var img = imgs[e[0]], drawn = !img && e[5];
+      var shownTxt = e[3] ? (drawn && e[5].draw !== 'raid' ? 'a drawing of ' + e[3].replace(/^(a|an) reference picture of (a|an) /, '$2 ') : e[3]) : null;
+      var sl = shownTxt ? doc.splitTextToSize(clean('Shown: ' + shownTxt), tw) : [];
       var textH = tl.length * 13 + bl.length * 12 + (sl.length ? 4 + sl.length * 11 : 0);
       var rowH = Math.max(imgH + (e[4] ? 12 : 0), textH) + 18;
       if (y + rowH > H - 50) { doc.addPage('letter', 'p'); y = M; }
       // picture
-      var img = imgs[e[0]];
       if (img) doc.addImage(img.data, img.fmt, M, y, imgW, imgH);
-      else if (e[0] === 'vector-enclosure') vectorEnclosure(doc, M, y, imgW, imgH, d.enc);
+      else if (drawn) vectorPicture(doc, M, y, imgW, imgH, e[5]);
       doc.setDrawColor(216, 221, 212); doc.setLineWidth(0.5); doc.rect(M, y, imgW, imgH, 'S'); doc.setLineWidth(0.2);
       if (e[4]) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
@@ -455,17 +527,33 @@
     });
   }
 
-  // Drawing of the enclosure front, used in the glossary when no photo is set
-  function vectorEnclosure(doc, x, y, w, h, enc) {
+  // Simple drawings for glossary entries that have no photo yet
+  function vectorPicture(doc, x, y, w, h, spec) {
     doc.setFillColor(245, 243, 238); doc.rect(x, y, w, h, 'F');
-    var bx = x + 14, bw = w - 28, bh = enc.u * 13, by = y + (h - bh) / 2;
-    doc.setFillColor(42, 47, 51); doc.roundedRect(bx, by, bw, bh, 2, 2, 'F');
-    var cols = enc.cols, rows = enc.rows, g = 1.2, cw = (bw - 8 - (cols - 1) * g) / cols, rh = (bh - 8 - (rows - 1) * g) / rows;
-    for (var i = 0; i < rows * cols; i++) {
-      doc.setFillColor(124, 135, 144);
-      doc.rect(bx + 4 + (i % cols) * (cw + g), by + 4 + Math.floor(i / cols) * (rh + g), cw, rh, 'F');
+    if (spec.draw === 'server') {
+      var s = spec.size, bx = x + 12, bw = w - 24, bh = Math.min(h - 16, s.u * 15), by = y + (h - bh) / 2;
+      doc.setFillColor(42, 47, 51); doc.roundedRect(bx, by, bw, bh, 2, 2, 'F');
+      var g = 1.4, cw = (bw - 8 - (s.cols - 1) * g) / s.cols, rh = (bh - 8 - (s.rows - 1) * g) / s.rows;
+      for (var i = 0; i < s.bays; i++) {
+        var cx = bx + 4 + (i % s.cols) * (cw + g), cy = by + 4 + Math.floor(i / s.cols) * (rh + g);
+        doc.setFillColor(124, 135, 144); doc.rect(cx, cy, cw, rh, 'F');
+        doc.setFillColor(61, 214, 140); doc.circle(cx + cw - 2.5, cy + rh / 2, 0.8, 'F');
+      }
+    } else if (spec.draw === 'raid') {
+      var px = x + 22, pw = w - 44, ph = h * 0.5, py = y + (h - ph) / 2 - 4;
+      doc.setFillColor(20, 72, 80); doc.roundedRect(px, py, pw, ph, 2, 2, 'F');
+      doc.setFillColor(30, 34, 38); doc.rect(px + pw * 0.38, py + ph * 0.22, pw * 0.26, ph * 0.5, 'F');
+      doc.setFillColor(150, 160, 166);
+      for (var k = 0; k < 2; k++) doc.rect(px + pw - 22, py + 6 + k * 12, 16, 8, 'F');
+      doc.setFillColor(200, 170, 60);
+      for (var p = 0; p < 18; p++) doc.rect(px + 10 + p * ((pw * 0.6) / 18), py + ph, (pw * 0.6) / 18 - 1, 6, 'F');
+    } else if (spec.draw === 'drive') {
+      var dx = x + 16, dw = w - 32, dh = h * 0.42, dy = y + (h - dh) / 2;
+      doc.setFillColor(42, 47, 51); doc.roundedRect(dx, dy, dw, dh, 2, 2, 'F');
+      doc.setFillColor(20, 22, 24); doc.rect(dx + dw * 0.2, dy + dh * 0.38, dw * 0.6, dh * 0.24, 'F');
+      doc.setFillColor(61, 214, 140); doc.circle(dx + dw - 10, dy + dh / 2, 1.4, 'F');
     }
   }
 
-  window.COZAINT_SOLUTION = { settings: SETTINGS, images: IMAGES, drawing: drawing, glossary: glossary };
+  window.COZAINT_SOLUTION = { settings: SETTINGS, libraries: LIBRARIES, images: IMAGES, system: system, drawing: drawing, glossary: glossary };
 })();
