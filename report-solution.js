@@ -472,7 +472,9 @@
     if (!single) {
       entries.push([d.lib.key === 'Q80' ? 'photo-q80-base-module' : 'photo-q40-base-module', 'Base module', 'The first module of the library. It holds the robot, the control panel, ' + L.slots + ' cartridge slots and the first tape drives.',
         'Qualstar ' + d.lib.key + ' base module.', 'Qualstar']);
-      entries.push(['drawing-expansion-module', 'Expansion module', 'A module that stacks under the base module and adds ' + L.slots + ' more cartridge slots and room for more tape drives. Modules are linked with expansion cables (purple in the drawing) so they work as one library.']);
+      // Expansion module picture: the Qualstar Q80 photo (Jay's decision, 2026-12-10)
+      entries.push(['photo-q80-base-module', 'Expansion module', 'A module that stacks under the base module and adds ' + L.slots + ' more cartridge slots and room for more tape drives. Modules are linked with expansion cables (purple in the drawing) so they work as one library.',
+        'Qualstar Q80, front view.', 'Qualstar']);
     }
     entries.push(['photo-lto9-drive', gd + ' tape drive', 'The device that writes video to tape cartridges and reads it back. LTO means Linear Tape-Open. Drives come half-height or full-height (taking half or all of a drive bay). Your system uses ' +
       num(d.drives) + ' ' + d.gen + ' ' + (d.full ? 'full-height' : 'half-height') + ' ' + plural(d.drives, 'drive') +
