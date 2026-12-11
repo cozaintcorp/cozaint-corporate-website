@@ -5,7 +5,7 @@
 
    Event names (they appear in Clarity under Filters > Smart events and on the Dashboard):
      calculator_used               visitor changed a number in the storage calculator (once per visit to the page)
-     pdf_report_downloaded         "Download PDF report" clicked
+     pdf_report_downloaded         "Download solution" clicked (was "Download PDF report")
      savings_validation_requested  "Validate my savings" form sent
      project_submitted             "Submit a Project for Review" form sent
      book_meeting_clicked          any "Book a meeting with Jay" button clicked

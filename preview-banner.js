@@ -3,12 +3,9 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the December 9, 2026 website update (all approved, going live): news crawl on every page for two weeks (Milestone partner and MARCIA patent announcements, each opens its press release); new News page; Webinars page and "View industry-specific webinars" button; Hospitals questionnaire button and Book a meeting with Jay on the Hospitals page; Hospitals added to the Webinars page. Not on cozaint.com yet.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet): on the storage calculator, the button under the results now reads "Download solution" (was "Download PDF report"). It still makes the same PDF for now.';
   var CHANGES = [
-    ['Home (news crawl under the header; "View industry-specific webinars" button next to Book a meeting with Jay; News and View webinars in the footer)', 'index.html'],
-    ['Hospitals (gold questionnaire and webinar button; Book a meeting with Jay)', 'hospitals.html'],
-    ['Webinars (Hospitals added; reached from "View webinars" at the bottom of every page)', 'webinars.html'],
-    ['News (new page with all press releases; reached from News in every page footer)', 'news.html']
+    ['Storage calculator ("Download solution" button under the results)', 'assessment.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
   var d = document.createElement('div');
