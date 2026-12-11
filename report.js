@@ -45,20 +45,33 @@
     return loading;
   }
 
-  function loadLogo() {
+  // Load one picture as a data URL (null if it cannot be loaded, so the PDF is still made).
+  function loadImage(src, jpeg) {
     return new Promise(function (ok) {
       var img = new Image();
       img.onload = function () {
         try {
           var c = document.createElement('canvas');
           c.width = img.naturalWidth; c.height = img.naturalHeight;
-          c.getContext('2d').drawImage(img, 0, 0);
-          ok({ data: c.toDataURL('image/png'), w: img.naturalWidth, h: img.naturalHeight });
+          var g = c.getContext('2d');
+          if (jpeg) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); }
+          g.drawImage(img, 0, 0);
+          ok({ data: jpeg ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png'), w: img.naturalWidth, h: img.naturalHeight, fmt: jpeg ? 'JPEG' : 'PNG' });
         } catch (e) { ok(null); }
       };
       img.onerror = function () { ok(null); };
-      img.src = LOGO;
+      img.src = src;
     });
+  }
+  function loadLogo() { return loadImage(LOGO, false); }
+  // Glossary pictures (assets/solution/): photos are .jpg, drawings are .png
+  function loadSolutionImages() {
+    var S = window.COZAINT_SOLUTION, out = {};
+    if (!S) return Promise.resolve(out);
+    return Promise.all(S.images.map(function (n) {
+      var jpg = n.indexOf('photo-') === 0;
+      return loadImage('assets/solution/' + n + (jpg ? '.jpg' : '.png'), jpg).then(function (im) { if (im) out[n] = im; });
+    })).then(function () { return out; });
   }
 
   function selText(id) {
@@ -68,7 +81,7 @@
   function val(id) { var x = el(id); return x ? x.value : ''; }
   function txt(id) { var x = el(id); return x ? x.textContent.trim() : ''; }
 
-  function build(logo) {
+  function build(logo, imgs) {
     var T = window.COZAINT_TCO, last = T && T.last;
     if (!last || !last.r) throw new Error('no result');
     var r = last.r, prices = T.prices();
@@ -307,10 +320,20 @@
     y += 8;
     para('Planning estimate only. Results require validation by a Cozaint specialist before use in a final system design. Prices change; current prices are at cozaint.com.', 9, FOREST);
 
+    // ---------- Solution pages: glossary at the end, build-out drawing moved to page 1 ----------
+    var SOL = window.COZAINT_SOLUTION;
+    if (SOL) {
+      SOL.glossary(doc, T, imgs || {}, clean, { green: GREEN, forest: FOREST, grey: GREY });
+      doc.addPage('letter', 'l');
+      SOL.drawing(doc, T, logo, clean);
+      doc.movePage(doc.getNumberOfPages(), 1);
+    }
+
     // ---------- Footer on every page ----------
     var pages = doc.getNumberOfPages();
     for (var i = 1; i <= pages; i++) {
       doc.setPage(i);
+      W = doc.internal.pageSize.getWidth(); H = doc.internal.pageSize.getHeight();
       doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.line(M, H - 40, W - M, H - 40);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
       text('Cozaint Corporation  |  cozaint.com  |  760-975-8000  |  info@cozaint.com', M, H - 26);
@@ -319,7 +342,7 @@
 
     var safe = (name || 'Customer').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Customer';
     var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    doc.save('Cozaint_Savings_Report_' + safe + '_' + iso + '.pdf');
+    doc.save('Cozaint_MARCIA_Solution_' + safe + '_' + iso + '.pdf');
   }
 
   function onClick(e) {
@@ -331,7 +354,7 @@
     }
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Creating PDF…';
-    loadLibs().then(loadLogo).then(function (logo) { build(logo); })
+    loadLibs().then(function () { return Promise.all([loadLogo(), loadSolutionImages()]); }).then(function (a) { build(a[0], a[1]); })
       .catch(function () {
         if (msg) msg.textContent = 'The report could not be created. Please try again, or call 760-975-8000.';
       })

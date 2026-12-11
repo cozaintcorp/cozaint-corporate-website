@@ -342,6 +342,7 @@
 
     return {
       tb: tb, years: years, cartridges: cartridges, renewals: renewals,
+      system: { servers: t.servers, tierDrives: t.drives, enclosures: t.enclosures, tierTb: tierTb, tapeDrives: nDrives, libSlots: lib.slots, libExpansions: lib.exp },
       tape: { lines: tapeLines, total: sum(tapeLines) },
       hdd: { lines: hddLines, total: sum(hddLines), rawTb: d.rawTb, perTb: avg, effPerTb: eff, priceBreak: brk },
       cloud: { lines: cloudLines, total: sum(cloudLines) }

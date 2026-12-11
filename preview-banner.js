@@ -3,7 +3,7 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet): on the storage calculator, the button under the results now reads "Download solution" (was "Download PDF report"). It still makes the same PDF for now.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet): on the storage calculator, the "Download solution" button (was "Download PDF report") now makes the MARCIA solution PDF: 1) a drawing of the system built from the calculator numbers, 2) the pricing, 3) a glossary with photos. The note next to the button says what the customer gets.';
   var CHANGES = [
     ['Storage calculator ("Download solution" button under the results)', 'assessment.html']
   ];
