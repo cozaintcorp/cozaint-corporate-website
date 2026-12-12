@@ -158,6 +158,10 @@
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
     if (saving > 0) text('SCENARIO A: SAME RETENTION, LOWER COST', W - M - 16, y + 20, { align: 'right' });
     y += boxH + 12;
+    if (r.byQuote) {
+      para('The LTO-10 40 TB cartridges are sold by quote, so they are not included in the Cozaint MARCIA total. Please ask Cozaint for a quote: info@cozaint.com.', 9, FOREST);
+      y += 4;
+    }
 
     var b = T.scenarioB ? T.scenarioB() : last.b;
     if (b && b.days > b.baseDays) {
@@ -293,10 +297,14 @@
       'LTO cartridges are designed for a ' + T.tapeLife() + '-year archival life.');
     y += 4;
     var renew = T.renewalPrice(last.calc.ltoCapacity);
-    para('*** Cozaint pricing. Cozaint Certified LTO media, the MARCIA LTO library and expansion modules, LTO library drives, SAS connectivity and MARCIA base software are at Cozaint list price (MSRP). ' +
-      'The ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier is not a Cozaint product and is at market price.' +
+    para('*** Cozaint pricing. Cozaint Certified LTO media, the MARCIA LTO library and expansion modules, LTO library drives, SAS connectivity, MARCIA base software and the optional ' +
+      'MARCIA annual software updates (from year 2, 15% of the MARCIA software price) are at Cozaint list price (MSRP), from the Cozaint MARCIA MSRP price list, effective December 10, 2026. ' +
+      'LTO-10 40 TB cartridges are sold by quote only and are left out of the total. ' +
+      'The Tier-1 servers, their hardware RAID controller cards and hard drives (the ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier) are not Cozaint products and are at market price; ' +
+      'they are the same equipment shown in the system drawing on page 1. Certified Media is required for MARCIA-managed writing. Freight, tax, installation and services are extra; ' +
+      'suggested retail prices are nonbinding and subject to change.' +
       (renew ? ' MARCIA Media Lifecycle Renewal (' + money2(renew) + ' per cartridge) applies each time a cartridge is erased and returned to recording after its retention period: ' +
-        'renewals = cartridges x (days of ownership - retention days) / retention days.' : ''));
+        'renewals = cartridges x (days of ownership - retention days) / retention days. Renewal applies only to each eligible cartridge reformat and reuse.' : ''));
     y += 4;
     para('**** Average complete hard drive surveillance system. Priced as a complete, ready-made video surveillance storage system (recorder or video server with drives), ' +
       'at the average price per TB of raw disk across systems from verified current system providers, at US reseller prices (' + money2(T.avgPerRawTb()) + ' per TB). RAID 6 needs about 20% more raw disk than the video stored.');

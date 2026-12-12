@@ -88,13 +88,13 @@
     "source_name": "SabrePC",
     "source_url": "https://www.sabrepc.com/CSE-946SE1C-R1K66JBOD-Supermicro-S2582609",
     "checked": "2026-12-01",
-    "note": "SabrePC still lists $5,800.74 but shows the enclosure out of stock (2026-12-01)."
+    "note": "SabrePC still lists $5,800.74 but shows the enclosure out of stock (2026-12-01). No longer used by the MARCIA side (the Tier-1 servers hold the drives, 2026-12-11); kept for older copies of tco.js."
   },
   "server": {
     "label": "Dell PowerEdge R760xs 2U server, starting configuration",
     "price_usd": 15956.82,
     "enclosures_per_server": 4,
-    "enclosures_note": "One server runs up to 4 disk enclosures (240 drives). Both systems need at least one server; on the tape side it runs MARCIA/askALICE and the disk tier.",
+    "enclosures_note": "One server runs up to 4 disk enclosures (240 drives). Both systems need at least one server; on the tape side it runs MARCIA/askALICE and the disk tier. No longer used by the MARCIA side (see tier1, 2026-12-11); kept for older copies of tco.js.",
     "watts": 350,
     "watts_note": "Estimate of typical running power.",
     "source_name": "Dell.com",
@@ -134,22 +134,30 @@
       "price_high_usd": 299.99,
       "price_usd": 278.0
     },
+    "40": {
+      "label": "LTO-10 cartridge, 40 TB: Cozaint sells it by quote only; no market price tracked",
+      "price_usd": null,
+      "note": "Kept so older copies of tco.js (the live cozaint.com page until the next upload) show $0 for 40 TB cartridges instead of a wrong price."
+    },
     "price_rule": "price_usd is the midpoint of the low and high listed prices.",
     "cozaint_cartridge_price_usd": 349.0,
     "cozaint_cartridge_prices_usd": {
       "12": 299.0,
       "18": 349.0,
-      "30": 599.0,
-      "40": 729.0
+      "30": 699.0,
+      "40": null
     },
-    "cozaint_price_source": "Cozaint price list (MSRP): COZLTO8MED $299, COZLTO9MED $349, COZLTO10AMED $599, COZLTO10BMED (LTO-10 40 TB) $729. Supplied by Omar, 2026-10-19.",
+    "cozaint_price_source": "Cozaint MARCIA MSRP price list, effective December 10, 2026: COZLTO8MED $299, COZLTO9MED $349, COZLTO10AMED $699, COZLTO10BMED (LTO-10 40 TB) by quote only (null = quote only; the calculator shows 'By quote' and leaves it out of the total).",
     "cozaint_note": "Cozaint Certified cartridge prices set by Cozaint. When present, the calculator uses cozaint_cartridge_prices_usd for each LTO generation instead of the market price (cozaint_cartridge_price_usd is the LTO-9 price, kept for older copies of tco.js). Only a person changes these; the monthly agent never does.",
     "source_name": "TapeBackup.org LTO tape price tracker",
     "source_url": "https://tapebackup.org/lto-tape-price-trend",
     "checked": "2026-09-17",
     "archival_life_years": 30,
     "archival_life_note": "LTO cartridges are designed for a 30-year archival life (Overland-Tandberg LTO media data sheet).",
-    "archival_life_source_url": "https://www.overlandtandberg.com/products/neo-tape/lto-media/"
+    "archival_life_source_url": "https://www.overlandtandberg.com/products/neo-tape/lto-media/",
+    "cozaint_cartridge_quote_only": [
+      "40"
+    ]
   },
   "lto_drive": {
     "12": {
@@ -272,7 +280,10 @@
     "marcia_base_usd": 599.0,
     "quantity": 1,
     "note": "Cozaint list price (MSRP). One copy per tape system. Only a person changes this; the monthly agent never does.",
-    "source_name": "Cozaint price list (MSRP), supplied by Omar 2026-10-19"
+    "source_name": "Cozaint MARCIA MSRP price list, effective December 10, 2026 (supplied by Omar, 2026-12-11)",
+    "annual_updates_usd": 89.85,
+    "annual_updates_sku": "COZMARMAINT-001",
+    "annual_updates_note": "Optional annual software updates starting year 2: 15% of the MARCIA software value ($599 x 15% = $89.85 a year). Technical support is quoted separately."
   },
   "cozaint_hardware": {
     "label": "Cozaint MARCIA LTO library hardware and connectivity, MSRP",
@@ -349,24 +360,24 @@
     },
     "sas_hba": {
       "sku": "COZ-MAR-HBA-SAS",
-      "name": "SAS host bus adapter, 8 ports",
+      "name": "SAS host bus adapter (2 outside connectors, one tape drive each)",
       "price_usd": 199.0,
-      "ports": 8
+      "ports": 2
     },
     "sas_cable": {
       "sku": "COZ-MAR-CBL-SAS",
       "name": "2-meter SAS cable, one per drive",
       "price_usd": 99.0
     },
-    "note": "Cozaint MSRP from the MARCIA reseller price list (effective October 2026). MSRP only; the reseller column is confidential and is never used here. Libraries are sold without drives. Only a person changes this section; the monthly agent never does.",
+    "note": "Cozaint MSRP from the MARCIA reseller price list (effective December 10, 2026; hardware rates unchanged from October). MSRP only; the reseller column is confidential and is never used here.",
     "source_name": "Cozaint MARCIA price list (MSRP), effective October 2026, supplied by Omar 2026-10-21"
   },
   "cozaint_services": {
     "media_renewal_usd": {
-      "12": 99.0,
-      "18": 119.0,
-      "30": 199.0,
-      "40": 249.0
+      "12": 79.0,
+      "18": 99.0,
+      "30": 159.0,
+      "40": 199.0
     },
     "media_renewal_skus": {
       "12": "COZLTO8REF",
@@ -375,7 +386,7 @@
       "40": "COZLTO10BREF"
     },
     "note": "MARCIA Media Lifecycle Renewal (MSRP): charged each time a cartridge is automatically erased, reinitialized and returned to recording after its retention cycle. Only a person changes this section; the monthly agent never does.",
-    "source_name": "Cozaint MARCIA price list (MSRP), effective October 2026"
+    "source_name": "Cozaint MARCIA MSRP price list, effective December 10, 2026 (supplied by Omar, 2026-12-11)"
   },
   "surveillance_systems": {
     "label": "Complete video surveillance storage systems (recorders / video servers with drives), reseller prices",
@@ -499,5 +510,55 @@
       "https://docs.wasabi.com/docs/may-2026-wasabi-pricing",
       "https://www.maxmybuild.com/storage/hard-drives/seagate-exos-x20/18tb"
     ]
+  },
+  "tier1": {
+    "label": "MARCIA Tier-1 equipment (not Cozaint products): rack servers that run MARCIA and hold the disk-tier hard drives, a hardware RAID controller card in each server, and 12 TB enterprise hard drives. Market prices, US dollars, before tax and shipping. The calculator prices exactly the servers, cards and drives shown in the customer's system drawing.",
+    "servers": {
+      "2": {
+        "bays": 12,
+        "price_usd": 4804.0,
+        "watts": 300,
+        "note": "Average of two configured 2U 12-bay storage servers with processor, memory and boot drive, no data drives: $4,199 (Xeon Silver 4310) and $5,409 (Xeon Silver 4410Y), AVADirect configured prices, checked 2026-12-11.",
+        "source_name": "AVADirect",
+        "source_url": "https://avadirect.com/Supermicro-SuperServer-SSG-520P-ACTR12L-3rd-Gen-Intel-Xeon-Scalable-Processors-SATA-SAS-2U-Storage-Server-Computer/Configure/14806732",
+        "source_url_2": "https://www.avadirect.com/GIGABYTE-R263-S30-rev-AAC2-4th-5th-Gen-Intel-Xeon-Scalable-Processors-SATA-SAS-2U-Rackmount-Server-Computer/Configure/16670322"
+      },
+      "3": {
+        "bays": 16,
+        "price_usd": 11039.0,
+        "watts": 350,
+        "note": "Configured 3U 16-bay storage server (two-processor model), AVADirect configured price $11,039, checked 2026-12-11. Only one current 3U 16-bay server price was found; it is a two-processor model and costs more than the 4U average. Suggest a Cozaint quote.",
+        "source_name": "AVADirect",
+        "source_url": "https://www.avadirect.com/Supermicro-SuperServer-SSG-631E-E1CR16L-Dual-4th-5th-Gen-Intel-Xeon-Scalable-Processors-SATA-SAS-3U-Storage-Server-Computer/Configure/17047477"
+      },
+      "4": {
+        "bays": 24,
+        "price_usd": 9494.0,
+        "watts": 400,
+        "note": "Average of two configured 4U 24-bay storage servers with processors, memory and boot drive, no data drives: $9,089 and $9,899, AVADirect configured prices, checked 2026-12-11.",
+        "source_name": "AVADirect",
+        "source_url": "https://www.avadirect.com/Supermicro-SuperServer-SSG-640P-E1CR24L-3rd-Gen-Intel-Xeon-Scalable-Processors-SATA-SAS-4U-Storage-Server-Computer/Configure/14813210",
+        "source_url_2": "https://www.avadirect.com/RM41824-Dual-4th-5th-Gen-Intel-Xeon-Scalable-Processors-NVMe-SATA-SAS-4U-Rackmount-Custom-Storage-Server-TAA-Compliant/Configure/18433777"
+      }
+    },
+    "raid_card": {
+      "label": "Hardware RAID controller card, 16 internal ports, RAID 6, PCIe 4.0",
+      "price_usd": 1374.47,
+      "note": "Average of two US listings for a 16-port PCIe 4.0 RAID controller (MegaRAID 9560-16i): $1,199.95 (Central Computer) and $1,548.99 (CDW), checked 2026-12-11.",
+      "source_name": "Central Computer; CDW",
+      "source_url": "https://www.centralcomputer.com/lsi-logic-05-50077-00-cc-9560-16i-16pt-int-12gb-s-tri-mode-sata-sas-pcie-nvme-megaraid-adapter-card-pcie-gen-4-0.html",
+      "source_url_2": "https://www.cdw.com/product/broadcom-megaraid-9560-16i-storage-controller-raid-sata-6gb-s-sas-1/6392393"
+    },
+    "hdd": {
+      "label": "12 TB enterprise hard drive, 3.5-inch, 7,200 RPM, new",
+      "capacity_tb": 12,
+      "price_usd": 377.03,
+      "watts": 8.5,
+      "note": "Average of two new 12 TB enterprise drives at Newegg: $354.05 and $400.00, checked 2026-12-11.",
+      "source_name": "Newegg",
+      "source_url": "https://www.newegg.com/p/pl?d=12+tb"
+    },
+    "checked": "2026-12-11",
+    "rule": "Only a person changes this section; the monthly agent never does. Keep the server sizes (2, 3, 4 = rack units) matching serverSizes in report-solution.js."
   }
 }

@@ -3,7 +3,7 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet): on the storage calculator, the "Build Your Solution" button (was "Download PDF report") now makes the MARCIA solution PDF: 1) a drawing of the system built from the calculator numbers (Tier-1 servers holding the hard drives, the right-sized Qualstar library in one color), 2) the pricing, 3) a glossary with a picture of each part (no maker names except Qualstar and Cozaint). The note next to the button says what the customer gets. Very small systems (under 5 TB) now show a real result instead of 0 TB.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet), storage calculator: the "Build Your Solution" button makes the MARCIA solution PDF (system drawing, pricing, glossary). NEW in this preview (Dec 11): 1) new Cozaint MSRP price list of December 10, 2026 (LTO-10 30 TB cartridge $699; LTO-10 40 TB cartridges by quote and left out of the total; lower media renewal prices; optional annual software updates from year 2); 2) the MARCIA price list now prices exactly the equipment in the drawing (Tier-1 servers, RAID cards and 12 TB drives at market price, no disk enclosure); 3) smallest library is now the Qualstar Q24 (no Q8); LTO-8/9 drives half-height, LTO-10 full-height; 4) very small systems use a smaller RAID group (4 drives or more); 5) glossary shows a picture of an LTO tape drive; 6) no hard drive maker names on the calculator page.';
   var CHANGES = [
     ['Storage calculator ("Build Your Solution" button under the results)', 'assessment.html']
   ];

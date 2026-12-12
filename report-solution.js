@@ -4,27 +4,29 @@
 //
 // BUILD RULES (Omar, 2026-12-10). Change the SETTINGS below; nothing else needs editing.
 //   - No separate disk enclosure: the Tier-1 hard drives sit inside the Tier-1 server(s).
-//   - Tier-1 holds disk_tier_fraction (10%) of the video, on tierDriveTb drives in RAID 6 groups of
-//     raidGroup drives (raidData hold video, the rest protect it). Drives are bought in whole groups.
+//   - Tier-1 holds disk_tier_fraction (10%) of the video, on tierDriveTb drives in RAID 6 groups of up to
+//     raidGroup drives (2 per group protect the video). Full groups of 12; the last (or only) group is only as
+//     big as needed, never under raidMinGroup drives (Jay, 2026-12-11: very small systems use a smaller group).
 //   - Tier-1 servers: fill the largest size (4U, 24 bays); the last server is the smallest size that
 //     holds the drives left over. Each Tier-1 server has its own hardware RAID controller card.
 //   - One SAS adapter card (HBA) in server 1; its SAS cables go only to the tape drives, one per drive.
-//   - LTO-10 drives are full-height only (no half-height LTO-10 exists). LTO-8/LTO-9 use lto89DriveHeight.
-//   - Library: the smallest Qualstar library that holds the cartridges and drives. Q8, then Q24
-//     (LTO-8/LTO-9 only, single unit), then Q40 or Q80, whichever takes less rack space (Q40 on a tie).
+//   - Tape drives are half-height (Jay, 2026-12-11). LTO-10 is the one full-height exception (Omar, 2026-12-11).
+//   - Library: the smallest Qualstar library that holds the cartridges and drives. The Q24 is the smallest
+//     (LTO-8/LTO-9 only, single unit; no Q8, Jay 2026-12-11), then Q40 or Q80, whichever takes less rack space (Q40 on a tie).
 //     More than one library only when one full-size library is not enough.
 //   - Names: only Qualstar, Cozaint and MARCIA are named. Every other part is described generically,
 //     and its picture is a reference picture only.
 (function () {
   var SETTINGS = {
     tierDriveTb: 12,            // hard drive size in the Tier-1 servers (TB)
-    raidGroup: 12, raidData: 10, // RAID 6: 12-drive groups, 10 hold video + 2 protection (usable 0.8333)
+    raidGroup: 12, raidData: 10, // RAID 6: full groups of 12 drives, 10 hold video + 2 protection
+    raidMinGroup: 4,             // smallest RAID 6 group (2 video + 2 protection), used for the last group only
     serverSizes: [               // Tier-1 server sizes, smallest first (u = rack units)
       { u: 2, bays: 12, cols: 4, rows: 3 },
       { u: 3, bays: 16, cols: 4, rows: 4 },
       { u: 4, bays: 24, cols: 6, rows: 4 }
     ],
-    lto89DriveHeight: 'half',    // LTO-8 and LTO-9 drives: 'half' or 'full'. LTO-10 is always 'full'.
+    lto89DriveHeight: 'half',    // LTO-8 and LTO-9 drives: 'half' or 'full'. LTO-10 is always 'full' (the one exception).
     hbaConnectors: 2,            // outside SAS connectors per SAS adapter card (one tape drive per connector)
     glossaryDrive: 'LTO-9'       // the tape drive shown in the glossary
   };
@@ -32,20 +34,19 @@
   // Qualstar libraries (qualstar.com/products, checked 2026-12-10). hh/fh = half-/full-height drives per module.
   // gens = cartridge sizes (TB) the library takes: 12 LTO-8, 18 LTO-9, 30/40 LTO-10.
   var LIBRARIES = {
-    Q8:  { u: 1, slots: 8,  hh: 1, fh: 0, maxModules: 1,  gens: [12, 18] },
     Q24: { u: 2, slots: 24, hh: 2, fh: 0, maxModules: 1,  gens: [12, 18] },
     Q40: { u: 3, slots: 40, hh: 3, fh: 1, maxModules: 16, gens: [12, 18, 30, 40] },
     Q80: { u: 6, slots: 80, hh: 6, fh: 3, maxModules: 7,  gens: [12, 18, 30, 40] }
   };
-  var LIBRARY_ORDER = ['Q8', 'Q24', 'Q40', 'Q80'];
-  // Qualstar photos for the glossary (from Omar, 2026-12-10). Q8: none yet, so the glossary uses a drawing.
+  var LIBRARY_ORDER = ['Q24', 'Q40', 'Q80'];
+  // Qualstar photos for the glossary (from Omar, 2026-12-10).
   var LIB_PHOTO = { Q24: 'photo-q24-library', Q40: 'photo-q40-base-module', Q80: 'photo-q80-base-module' };
   var MAX_MODULES_SHOWN = 6, MAX_SERVERS_SHOWN = 3;
 
   // Glossary pictures in assets/solution/ (photo-*.jpg, drawing-*.png). Reference photos of the
   // Tier-1 server sizes and of the LTO-9 drive are added here when they arrive; until then the
   // glossary draws them.
-  var IMAGES = ['photo-ref-server-2u12', 'photo-ref-server-3u16', 'photo-ref-server-4u24', 'photo-q24-library', 'photo-q80-base-module',
+  var IMAGES = ['photo-lto-drive', 'photo-ref-server-2u12', 'photo-ref-server-3u16', 'photo-ref-server-4u24', 'photo-q24-library', 'photo-q80-base-module',
     'drawing-marcia-software', 'photo-sas-adapter', 'photo-sas-cable', 'photo-hard-drive', 'drawing-disk-tier',
     'drawing-tape-library', 'photo-q40-base-module', 'drawing-expansion-module', 'photo-lto-cartridge',
     'drawing-cartridge-slot', 'drawing-rack-unit', 'photo-ethernet-cable', 'drawing-vms'];
@@ -67,15 +68,18 @@
 
   // ---------- Tier-1 servers: hold disk_tier_fraction of the video in RAID 6 groups ----------
   function tierServers(tierTb) {
-    var eff = SETTINGS.raidData / SETTINGS.raidGroup;
-    var need = Math.max(1, Math.ceil(tierTb / eff / SETTINGS.tierDriveTb - 1e-9));
-    var groups = Math.ceil(need / SETTINGS.raidGroup), total = groups * SETTINGS.raidGroup;
+    var G = SETTINGS.raidGroup, par = G - SETTINGS.raidData;
+    var dataNeed = Math.max(1, Math.ceil(tierTb / SETTINGS.tierDriveTb - 1e-9));   // drives that hold video
+    var full = Math.floor(dataNeed / SETTINGS.raidData), rest = dataNeed - full * SETTINGS.raidData;
+    var lastGroup = rest > 0 ? Math.max(SETTINGS.raidMinGroup, rest + par) : 0;
+    var groups = full + (lastGroup ? 1 : 0), total = full * G + lastGroup;
+    var dataDrives = total - groups * par;
     var sizes = SETTINGS.serverSizes.slice().sort(function (a, b) { return a.bays - b.bays; });
     var largest = sizes[sizes.length - 1], list = [], left = total;
     while (left > largest.bays) { list.push({ s: largest, drives: largest.bays }); left -= largest.bays; }
     var fit = sizes.filter(function (s) { return s.bays >= left; })[0];
     list.push({ s: fit, drives: left });
-    return { list: list, drives: total, groups: groups, usableTb: groups * SETTINGS.raidData * SETTINGS.tierDriveTb };
+    return { list: list, drives: total, groups: groups, lastGroup: lastGroup || G, usableTb: dataDrives * SETTINGS.tierDriveTb };
   }
 
   // ---------- Library: smallest Qualstar library that holds the cartridges and drives ----------
@@ -95,16 +99,24 @@
     return best;
   }
 
+  // ---------- The equipment list: used by the drawing AND by the pricing (tco.js), so they always match ----------
+  function size(cartridges, drives, ltoTb, tierTb) {
+    var gen = genName(Number(ltoTb)), full = gen === 'LTO-10' || SETTINGS.lto89DriveHeight === 'full';
+    drives = Math.max(1, drives || 1);
+    var lib = pickLibrary(Math.max(0, cartridges || 0), drives, Number(ltoTb), full);
+    var tier = tierServers(tierTb);
+    return { gen: gen, full: full, drives: drives, lib: lib, tier: tier, hbas: Math.max(1, Math.ceil(drives / SETTINGS.hbaConnectors)) };
+  }
+
   // ---------- Everything the drawing and glossary need, from the customer's numbers ----------
   function system(T) {
     var last = T.last, r = last.r, calc = last.calc, s = r.system || {};
     var p = T.prices(), frac = p.tape_system.disk_tier_fraction;
-    var gen = genName(calc.ltoCapacity), full = gen === 'LTO-10' || SETTINGS.lto89DriveHeight === 'full';
-    var drives = Math.max(1, s.tapeDrives || calc.tapeDrives || 1);
-    var writeDrives = Math.min(drives, calc.writeDrives || Math.max(1, drives - 1));
     var cartridges = Math.max(0, r.cartridges || 0);
-    var lib = pickLibrary(cartridges, drives, calc.ltoCapacity, full);
-    var tierTb = s.tierTb || r.tb * frac, tier = tierServers(tierTb);
+    var tierTb = s.tierTb || r.tb * frac;
+    var z = size(cartridges, s.tapeDrives || calc.tapeDrives || 1, calc.ltoCapacity, tierTb);
+    var gen = z.gen, full = z.full, drives = z.drives, lib = z.lib, tier = z.tier;
+    var writeDrives = Math.min(drives, calc.writeDrives || Math.max(1, drives - 1));
     // Drives: spread evenly over the libraries, filling each library from its base module down
     var driveMod = [];
     for (var k = 0; k < drives; k++) {
@@ -117,7 +129,7 @@
       cameras: parseInt((document.getElementById('calcCameras') || {}).value, 10) || 0,
       years: r.years, retention: calc.retentionDays, tb: r.tb, ltoTb: calc.ltoCapacity, gen: gen, full: full,
       cartridges: cartridges, cartPerLib: cartPerLib, lib: lib, slots: lib.modules * lib.L.slots,
-      drives: drives, writeDrives: writeDrives, driveMod: driveMod, hbas: Math.max(1, Math.ceil(drives / SETTINGS.hbaConnectors)),
+      drives: drives, writeDrives: writeDrives, driveMod: driveMod, hbas: z.hbas,
       tier: tier, servers: tier.list.length, tierTb: tierTb, tierPct: Math.round(frac * 100), tierDays: Math.round(calc.retentionDays * frac),
       hddTb: SETTINGS.tierDriveTb, tapeLife: T.tapeLife ? T.tapeLife() : 30,
       rackU: serverU + lib.u
@@ -388,7 +400,7 @@
       { n: 1, it: items[0], title: (ser > 1 ? ser + ' Tier-1 servers' : d.tier.list[0].s.u + 'U Tier-1 server') + ' running MARCIA software',
         body: 'Takes in the camera video and decides what stays on disk and what goes to tape. ' + (ser > 1 ? 'Sizes: ' + serverMix(d.tier) + '. ' : '') +
           'Front: ' + num(d.tier.drives) + ' hard drives of ' + d.hddTb + ' TB, the disk tier (Tier-1) for the newest ' + d.tierPct + '% of the video (' + num(d.tierTb) +
-          ' TB, about the last ' + num(d.tierDays) + ' days), protected by RAID 6 (Redundant Array of Independent Disks). Back: a hardware RAID controller card in ' +
+          ' TB, about the last ' + num(d.tierDays) + ' days), protected by RAID 6 (Redundant Array of Independent Disks) in groups of up to ' + SETTINGS.raidGroup + ' drives. Back: a hardware RAID controller card in ' +
           (ser > 1 ? 'each server; server 1 also has' : 'the server, and') + ' the SAS (Serial Attached SCSI) adapter ' + plural(d.hbas, 'card') +
           ' (HBA, host bus adapter), with one SAS cable to each tape drive (' + d.drives + ').' }
     ];
@@ -459,12 +471,13 @@
       ['drawing-marcia-software', 'MARCIA software', 'Cozaint’s software. It decides what video stays on hard drives for instant playback and what moves to tape for long-term keeping, and it keeps track of where every piece of video is.'],
       ['photo-hard-drive', 'Hard drive (3.5-inch, ' + d.hddTb + ' TB)', 'A spinning disk that stores data. Each drive here holds ' + d.hddTb + ' terabytes (TB). Your ' + num(d.tier.drives) + ' drives sit inside the Tier-1 ' +
         plural(d.servers, 'server') + ' and together keep the newest ' + d.tierPct + '% of the video.', 'a 3.5-inch enterprise hard drive.'],
-      ['vector-raid', 'Hardware RAID controller card', 'A card inside each Tier-1 server that runs the server’s hard drives as ' + raid + ': the drives work in groups of ' + SETTINGS.raidGroup + ', ' +
-        SETTINGS.raidData + ' holding video and ' + (SETTINGS.raidGroup - SETTINGS.raidData) + ' holding protection data, so the video survives even if two drives in a group fail. It connects to the drives inside the server, so it needs no outside cables.', 'a drawing of a controller card.', null, { draw: 'raid' }],
+      ['vector-raid', 'Hardware RAID controller card', 'A card inside each Tier-1 server that runs the server’s hard drives as ' + raid + ': the drives work in groups of up to ' + SETTINGS.raidGroup +
+        ' (' + SETTINGS.raidData + ' holding video and ' + (SETTINGS.raidGroup - SETTINGS.raidData) + ' holding protection data in a full group' +
+        (d.tier.lastGroup < SETTINGS.raidGroup ? '; your system’s last group has ' + d.tier.lastGroup + ' drives' : '') + '), so the video survives even if two drives in a group fail. It connects to the drives inside the server, so it needs no outside cables.', 'a drawing of a controller card.', null, { draw: 'raid' }],
       ['photo-sas-adapter', 'SAS adapter card (HBA, host bus adapter)', 'A card in Tier-1 server 1 that gives it SAS (Serial Attached SCSI, Small Computer System Interface) ports. Its SAS cables go only to the tape library: one cable to each tape drive.', 'a SAS adapter card with outside connectors.'],
       ['photo-sas-cable', 'SAS cable', 'The cable that carries data between the SAS adapter card and a tape drive. Shown in orange in the system drawing.', 'a 1-meter mini-SAS HD cable.'],
-      ['drawing-disk-tier', 'Disk tier (Tier-1)', 'The small amount of fast hard-drive storage that holds the newest video (about the last ' + num(d.tierDays) + ' days for your system) so it can be played back instantly. Older video lives on tape. It needs about ' +
-        Math.round(SETTINGS.raidGroup / SETTINGS.raidData * 100 - 100) + '% more raw disk than the video it holds, for the RAID protection.'],
+      ['drawing-disk-tier', 'Disk tier (Tier-1)', 'The small amount of fast hard-drive storage that holds the newest video (about the last ' + num(d.tierDays) + ' days for your system) so it can be played back instantly. Older video lives on tape. ' +
+        'Two drives in every RAID group hold protection data instead of video (about ' + Math.round(SETTINGS.raidGroup / SETTINGS.raidData * 100 - 100) + '% more raw disk in a full group of ' + SETTINGS.raidGroup + ').'],
       [LIB_PHOTO[d.lib.key] || 'drawing-tape-library', 'Tape library (' + libName + ')', 'A robot-operated cabinet that holds tape cartridges and tape drives and loads the cartridges into the drives automatically. ' +
         (single ? 'The ' + d.lib.key + ' is a single ' + L.u + 'U unit with ' + L.slots + ' cartridge slots.' : 'The ' + d.lib.key + ' is built from stackable ' + L.u + 'U modules of ' + L.slots + ' slots each; in the drawing every module of the library has the same blue color.'),
         LIB_PHOTO[d.lib.key] ? libName + ' tape library' + (single ? '' : ' (base module)') + ', front view.' : null, LIB_PHOTO[d.lib.key] ? 'Qualstar' : null]
@@ -476,10 +489,10 @@
       entries.push(['photo-q80-base-module', 'Expansion module', 'A module that stacks under the base module and adds ' + L.slots + ' more cartridge slots and room for more tape drives. Modules are linked with expansion cables (purple in the drawing) so they work as one library.',
         'Qualstar Q80, front view.', 'Qualstar']);
     }
-    entries.push(['photo-lto9-drive', gd + ' tape drive', 'The device that writes video to tape cartridges and reads it back. LTO means Linear Tape-Open. Drives come half-height or full-height (taking half or all of a drive bay). Your system uses ' +
+    entries.push(['photo-lto-drive', gd + ' tape drive', 'The device that writes video to tape cartridges and reads it back. LTO means Linear Tape-Open. Drives come half-height or full-height (taking half or all of a drive bay). Your system uses ' +
       num(d.drives) + ' ' + d.gen + ' ' + (d.full ? 'full-height' : 'half-height') + ' ' + plural(d.drives, 'drive') +
       (d.drives > d.writeDrives ? ': ' + (d.writeDrives === 1 ? 'one writes' : d.writeDrives + ' write') + ' and ' + (d.drives - d.writeDrives === 1 ? 'one is a standby.' : (d.drives - d.writeDrives) + ' are standbys.') : '.') +
-      ' Drives of each generation look much the same.', 'an ' + gd + ' tape drive.', null, { draw: 'drive' }]);
+      ' Drives of each generation look much the same.', 'a reference picture of an LTO tape drive, to show what this kind of equipment looks like.', null, { draw: 'drive' }]);
     entries.push(['photo-lto-cartridge', 'Cozaint LTO tape cartridge', 'The tape itself, in a small plastic case. Each cartridge in your system holds ' + d.ltoTb + ' TB. Cartridges on the shelf use no power and are rated for ' + d.tapeLife + ' years in archive.', 'a Cozaint LTO tape cartridge.']);
     entries.push(['drawing-cartridge-slot', 'Cartridge slot', 'A storage space for one cartridge inside the library. Green slots in the drawing hold cartridges; dark slots are free for growth.']);
     entries.push(['drawing-rack-unit', 'Rack unit (U)', 'The standard height measure for equipment in a rack: 1U equals 1.75 inches. A 2U server is 3.5 inches tall. This whole system takes ' + d.rackU + 'U.']);
@@ -559,5 +572,5 @@
     }
   }
 
-  window.COZAINT_SOLUTION = { settings: SETTINGS, libraries: LIBRARIES, images: IMAGES, system: system, drawing: drawing, glossary: glossary };
+  window.COZAINT_SOLUTION = { settings: SETTINGS, libraries: LIBRARIES, images: IMAGES, size: size, system: system, drawing: drawing, glossary: glossary };
 })();

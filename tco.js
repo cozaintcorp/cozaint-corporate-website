@@ -32,12 +32,12 @@
 
   // A price file is used only if every number the comparison needs works out.
   function usable(data) {
-    if (!data || data.schema_version !== 2 || !data.cozaint_hardware || !data.surveillance_systems || !data.cloud_providers) return false;
+    if (!data || data.schema_version !== 2 || !data.cozaint_hardware || !data.surveillance_systems || !data.cloud_providers || !data.tier1) return false;
     var keep = prices;
     try {
       prices = data;
       var ok = true;
-      [12, 18, 30].forEach(function (gen) {
+      [12, 18, 30, 40].forEach(function (gen) {
         var r = compute({ totalTb: 500, ltoCapacity: gen, cartridges: 1, tapeDrives: 2, retentionDays: 365 }, 5);
         [r.tape, r.hdd, r.cloud].forEach(function (part) {
           if (!(isFinite(part.total) && part.total > 0)) ok = false;
@@ -174,14 +174,38 @@
   // ---------- Cozaint prices (MSRP from the MARCIA price list) ----------
   function cozCartridgePrice(gen) {
     var m = prices.lto.cozaint_cartridge_prices_usd;
+    if (quoteOnly(gen)) return 0;
     if (m && m[gen] > 0) return m[gen];
     return (prices.lto[gen] || prices.lto['18']).price_usd;
   }
+  // Cartridges sold by quote only (LTO-10 40 TB on the December 10, 2026 price list): shown "By quote", left out of the total.
+  function quoteOnly(gen) {
+    var q = prices.lto.cozaint_cartridge_quote_only;
+    return Array.isArray(q) && q.indexOf(String(gen)) >= 0;
+  }
+  function softwareUpdates() {
+    var s = prices.cozaint_software;
+    return s && s.annual_updates_usd > 0 ? s.annual_updates_usd : 0;
+  }
+  // MARCIA Tier-1 equipment at market price: the servers, RAID cards and drives in the customer's drawing.
+  function tier1() { return prices.tier1; }
+  function tierDrivePrice() { return tier1().hdd.price_usd; }
   function renewalPrice(gen) {
     var s = prices.cozaint_services;
     return s && s.media_renewal_usd && s.media_renewal_usd[gen] > 0 ? s.media_renewal_usd[gen] : 0;
   }
-  // Cheapest Cozaint library set-up with enough slots for this tape generation.
+  // Cozaint price of the Qualstar library picked for the drawing (report-solution.js): Q24 = LIB24,
+  // Q40 = LIB40 + EXP40 modules, Q80 = LIB80 + EXP80 modules; one base per library.
+  function cozLibraryFor(pick) {
+    var slots = pick.L.slots, lib = null;
+    (prices.cozaint_hardware.libraries || []).forEach(function (x) { if (x.slots === slots) lib = x; });
+    if (!lib) throw new Error('no Cozaint library with ' + slots + ' slots');
+    var exp = pick.modules - pick.libs;
+    if (exp > 0 && !lib.expansion) throw new Error('library has no expansion module');
+    return { lib: lib, libs: pick.libs, exp: exp, slots: pick.modules * slots,
+      cost: pick.libs * lib.price_usd + exp * (exp > 0 ? lib.expansion.price_usd : 0) };
+  }
+  // Older pricing (kept for reference): cheapest Cozaint library set-up with enough slots for this tape generation.
   function cozLibrary(slots, gen) {
     var best = null;
     (prices.cozaint_hardware.libraries || []).forEach(function (lib) {
@@ -287,22 +311,33 @@
     ];
 
     // ---------- Cozaint MARCIA (LTO tape with a 10% disk tier) ----------
-    var cartPrice = cozCartridgePrice(gen);
+    // The equipment comes from the same sizing as the customer's system drawing (report-solution.js),
+    // so the price list and the drawing always show the same servers, drives, cards and library.
+    var SOL = window.COZAINT_SOLUTION;
+    if (!SOL || !SOL.size) throw new Error('report-solution.js not loaded');
+    var cartPrice = cozCartridgePrice(gen), byQuote = quoteOnly(gen);
     var cartridges = tb > 0 ? Math.ceil(tb / calc.ltoCapacity) : 0;
-    var lib = cozLibrary(Math.max(1, cartridges), gen);
-    var drv = cozDrive(gen);
     var nDrives = calc.tapeDrives;
-    var hw = p.cozaint_hardware;
-    var hbas = Math.max(1, Math.ceil(nDrives / (hw.sas_hba.ports || 8)));
-    var renewals = renewalCount(cartridges, calc.retentionDays, years);
-    var renew = renewalPrice(gen);
     var tierPct = Math.round(p.tape_system.disk_tier_fraction * 100);
     var tierTb = tb * p.tape_system.disk_tier_fraction;
-    var t = diskSystem(tierTb, years);
-    t.servers = Math.max(1, t.servers);
-    var tWatts = t.watts + (t.drives === 0 ? p.server.watts : 0) + p.tape_library.watts_per_library;
+    var z = SOL.size(cartridges, nDrives, calc.ltoCapacity, tierTb);
+    nDrives = z.drives;
+    var lib = cozLibraryFor(z.lib);
+    var drv = cozDrive(gen);
+    var hw = p.cozaint_hardware, T1 = tier1();
+    var hbas = z.hbas;
+    var renewals = renewalCount(cartridges, calc.retentionDays, years);
+    var renew = renewalPrice(gen);
+    var tDrives = z.tier.drives, tPrice = tierDrivePrice();
+    var tServers = z.tier.list.map(function (x) { return T1.servers[String(x.s.u)]; });
+    var serverCost = tServers.reduce(function (a, x) { return a + x.price_usd; }, 0);
+    var serverWatts = tServers.reduce(function (a, x) { return a + x.watts; }, 0);
+    var tReplace = Math.ceil(tDrives * hddAfr() * years);
+    var tRefreshes = Math.max(0, Math.ceil(years / serviceLife()) - 1);
+    var tWatts = tDrives * T1.hdd.watts + serverWatts + p.tape_library.watts_per_library * z.lib.libs;
     var tPow = powerCost(tWatts, years);
     var marcia = p.cozaint_software && p.cozaint_software.marcia_base_usd > 0 ? p.cozaint_software.marcia_base_usd : 0;
+    var upd = softwareUpdates(), updYears = Math.max(0, years - 1);
     var renewDetail;
     if (renewals > 0) {
       var times = Math.round((years * 365 - calc.retentionDays) / calc.retentionDays * 10) / 10;
@@ -311,22 +346,32 @@
     } else {
       renewDetail = 'None. Video is kept ' + num(calc.retentionDays) + ' days, so no cartridge is reused within ' + yrs(years) + ' (' + money2(renew) + ' per cartridge when it is)';
     }
+    // "1 × 4U server with 24 drive bays ($9,494.00) and 1 × 2U ..."
+    var mix = {}, order = [];
+    z.tier.list.forEach(function (x) { var k = x.s.u; if (!mix[k]) { mix[k] = 0; order.push(k); } mix[k]++; });
+    var serverText = order.map(function (k) { return mix[k] + ' × ' + k + 'U with ' + T1.servers[String(k)].bays + ' drive bays (' + money2(T1.servers[String(k)].price_usd) + ')'; }).join(' + ');
+    var libText = (lib.libs > 1 ? lib.libs + ' × ' : '') + (lib.libs > 1 ? lib.lib.name.replace(/library$/, 'libraries') : lib.lib.name) + ' (' + lib.lib.sku + ')' +
+      (lib.exp ? ' + ' + lib.exp + ' × ' + lib.lib.expansion.name + (lib.exp > 1 ? 's' : '') + ' (' + lib.lib.expansion.sku + ')' : '');
     var tapeLines = [
-      line('Cozaint Certified LTO cartridges ***', num(cartridges) + ' × ' + money2(cartPrice) + ' (' + calc.ltoCapacity + ' TB each)', cartridges * cartPrice),
+      byQuote
+        ? line('Cozaint Certified LTO cartridges ***', 'By quote: ' + num(cartridges) + ' × LTO-10 40 TB Certified cartridges. Not included in this total; please ask Cozaint for a quote (info@cozaint.com)', 0)
+        : line('Cozaint Certified LTO cartridges ***', num(cartridges) + ' × ' + money2(cartPrice) + ' (' + calc.ltoCapacity + ' TB each)', cartridges * cartPrice),
       renew > 0 ? line('MARCIA Media Lifecycle Renewal ***', renewDetail, renewals * renew) : null,
-      line('MARCIA LTO library ***', lib.lib.name + ' (' + lib.lib.sku + ')' + (lib.exp ? ' + ' + lib.exp + ' × ' + lib.lib.expansion.name + (lib.exp > 1 ? 's' : '') + ' (' + lib.lib.expansion.sku + ')' : '') +
-        ', ' + num(lib.slots) + ' cartridge slots', lib.cost),
+      line('MARCIA LTO library ***', libText + ', ' + num(lib.slots) + ' cartridge slots', lib.cost),
       line('LTO library drives ***', num(nDrives) + ' × ' + money2(drv.price_usd) + ' (' + drv.name + ', ' + drv.sku + ')', nDrives * drv.price_usd),
-      line('SAS connectivity ***', hbas + ' × ' + money2(hw.sas_hba.price_usd) + ' adapter + ' + num(nDrives) + ' × ' + money2(hw.sas_cable.price_usd) + ' cables',
-        hbas * hw.sas_hba.price_usd + nDrives * hw.sas_cable.price_usd),
+      line('SAS connectivity ***', hbas + ' × ' + money2(hw.sas_hba.price_usd) + ' SAS adapter ' + (hbas === 1 ? 'card' : 'cards') + ' (HBA, ' + hw.sas_hba.sku + ') + ' +
+        num(nDrives) + ' × ' + money2(hw.sas_cable.price_usd) + ' cables (one per tape drive)', hbas * hw.sas_hba.price_usd + nDrives * hw.sas_cable.price_usd),
       marcia ? line('MARCIA base software ***', '1 × ' + money2(marcia), marcia) : null,
-      line(tierPct + '% disk tier: hard drives', num(t.drives) + ' × ' + money2(drivePrice) + ' (' + hddCapacity() + ' TB drives; ' + num(tierTb) + ' TB, ' + tierPct +
-        '% of the video, kept on disk for instant playback; market price)', t.drives * drivePrice),
-      line(tierPct + '% disk tier: enclosure', num(t.enclosures) + ' × ' + money2(p.disk_enclosure.price_usd) + ' (market price)', t.enclosures * p.disk_enclosure.price_usd),
-      line(tierPct + '% disk tier: server', num(t.servers) + ' × ' + money2(p.server.price_usd) + ' (runs MARCIA and the disk tier; market price)', t.servers * p.server.price_usd),
-      line('Replacement drives: failures **', num(t.replacements) + ' × ' + money2(drivePrice) + ' (disk tier only. Tape cartridges do not spin, so they do not wear out this way)',
-        t.replacements * drivePrice),
-      t.drives > 0 ? wearOutLine(t, drivePrice, years) : null,
+      marcia && upd > 0 ? line('MARCIA annual software updates (optional) ***', updYears > 0
+        ? updYears + (updYears === 1 ? ' year' : ' years') + ' × ' + money2(upd) + ' (years 2 to ' + years + '; ' + p.cozaint_software.annual_updates_sku + ', 15% of the MARCIA software price)'
+        : 'None within 1 year (optional, ' + money2(upd) + ' a year from year 2)', updYears * upd) : null,
+      line('Tier-1 servers', serverText + '. They run MARCIA and hold the disk tier; market price', serverCost),
+      line('Tier-1 hardware RAID controller cards', z.tier.list.length + ' × ' + money2(T1.raid_card.price_usd) + ' (one in each Tier-1 server; market price)', z.tier.list.length * T1.raid_card.price_usd),
+      line('Tier-1 hard drives', num(tDrives) + ' × ' + money2(tPrice) + ' (' + T1.hdd.capacity_tb + ' TB drives in RAID 6; ' + num(tierTb) + ' TB, ' + tierPct +
+        '% of the video, kept on disk for instant playback; market price)', tDrives * tPrice),
+      line('Replacement drives: failures **', num(tReplace) + ' × ' + money2(tPrice) + ' (Tier-1 drives only. Tape cartridges do not spin, so they do not wear out this way)',
+        tReplace * tPrice),
+      tDrives > 0 ? wearOutLine({ drives: tDrives, refreshes: tRefreshes, refreshDrives: tDrives * tRefreshes }, tPrice, years) : null,
       line('Replacement cartridges **', 'None. LTO cartridges are rated for ' + tapeLife() + ' years in archive, far longer than this ' + years + '-year period', 0),
       line('Power and cooling', tPow.kw.toFixed(1) + ' kW around the clock for ' + yrs(years) + ', cooling included. Cartridges on the shelf use no power',
         tPow.cost)
@@ -342,7 +387,8 @@
 
     return {
       tb: tb, years: years, cartridges: cartridges, renewals: renewals,
-      system: { servers: t.servers, tierDrives: t.drives, enclosures: t.enclosures, tierTb: tierTb, tapeDrives: nDrives, libSlots: lib.slots, libExpansions: lib.exp },
+      byQuote: byQuote,
+      system: { servers: z.tier.list.length, tierDrives: tDrives, enclosures: 0, tierTb: tierTb, tapeDrives: nDrives, libSlots: lib.slots, libExpansions: lib.exp },
       tape: { lines: tapeLines, total: sum(tapeLines) },
       hdd: { lines: hddLines, total: sum(hddLines), rawTb: d.rawTb, perTb: avg, effPerTb: eff, priceBreak: brk },
       cloud: { lines: cloudLines, total: sum(cloudLines) }
@@ -367,6 +413,7 @@
   function scenarioB(calc, years, budget) {
     var base = calc.retentionDays;
     if (!(base > 0) || !(calc.totalTb > 0) || !(budget > 0)) return null;
+    if (quoteOnly(String(calc.ltoCapacity))) return null; // cartridge price unknown, so no fair same-budget comparison
     if (tapeTotalFor(calc, base, years) > budget) return null;
     var step = 30, best = base, d;
     for (d = base + step; d <= B_MAX_DAYS; d += step) if (tapeTotalFor(calc, d, years) <= budget) best = d;
@@ -405,7 +452,11 @@
     var renew = renewalPrice(gen);
     return noteBox('cozaint', '*** Cozaint pricing and Media Lifecycle Renewal', '<p>Everything Cozaint sells is shown at Cozaint list price (MSRP): ' +
       'Cozaint Certified LTO media, the MARCIA LTO library and expansion modules, LTO library drives, SAS connectivity and MARCIA base software. ' +
-      'Libraries are sold without drives. The ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier (drives, enclosure and server) is not a Cozaint product, so it is shown at market price.</p>' +
+      'Libraries are sold without drives. Optional MARCIA annual software updates start in year 2 (' + money2(softwareUpdates()) + ' a year, 15% of the MARCIA software price); technical support is quoted separately. ' +
+      'LTO-10 40 TB cartridges are sold by quote only, so they are left out of the total. ' +
+      'The Tier-1 servers, their hardware RAID controller cards and hard drives (the ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier) are not Cozaint products, so they are shown at market price. ' +
+      'Prices are from the Cozaint MARCIA MSRP price list, effective December 10, 2026. Certified Media is required for MARCIA-managed writing; renewal applies only to each eligible cartridge reformat and reuse. ' +
+      'Freight, tax, installation and services are extra; suggested retail prices are nonbinding and subject to change.</p>' +
       (renew > 0 ? '<p><strong>MARCIA Media Lifecycle Renewal.</strong> The calculator buys enough cartridges to hold the retention period' +
         (ret ? ' (' + num(ret) + ' days)' : '') + '. When video on a cartridge is older than that, MARCIA automatically erases and reinitializes the cartridge ' +
         'and returns it to recording; Cozaint charges ' + money2(renew) + ' per cartridge each time (MSRP for this tape generation).</p>' +
@@ -489,10 +540,10 @@
       (ch.mtbf ? ' (entered).' : ': the industry average of the manufacturers\' published MTBF ratings for ' + list.length +
         ' current enterprise and surveillance drive lines from all three hard drive manufacturers (' + ratings + ' hours).') +
       ' Manufacturer ratings come from lab testing; large real-world fleets report higher failure rates (' +
-      link(h.annual_failure_rate_source_url, 'Backblaze') + ': ' + (h.annual_failure_rate * 100).toFixed(2) + '% a year across about 350,000 drives). ' +
+      link(h.annual_failure_rate_source_url, 'the published records of a large cloud storage company') + ': ' + (h.annual_failure_rate * 100).toFixed(2) + '% a year across about 350,000 drives). ' +
       'Failures are counted for the Cozaint disk tier; for the complete surveillance system they are assumed covered by the system warranty.</p>' +
       '<p><strong>2. Worn-out drives.</strong> Enterprise drives are rated and warrantied for ' + serviceLife() + ' years of 24/7 use (' +
-      link(h.service_life_source_url, 'Seagate Exos X20') + '). Systems owned longer than that need every drive replaced, which the calculator adds for each ' +
+      link(h.service_life_source_url, 'manufacturer data sheet') + '). Systems owned longer than that need every drive replaced, which the calculator adds for each ' +
       serviceLife() + '-year period (drives only). LTO cartridges are designed for a ' + tapeLife() + '-year archival life (' +
       link(prices.lto.archival_life_source_url, 'LTO media data sheet') + '), so the video on tape needs no replacement media.</p>');
   }
@@ -500,8 +551,8 @@
   function sourcesHtml() {
     var p = prices;
     var list = [
-      ['Disk tier hard drives', p.hdd], ['Disk enclosure', p.disk_enclosure], ['Server', p.server],
-      ['Electricity', p.electricity], ['Cooling', p.cooling]
+      ['Tier-1 servers', p.tier1.servers['4']], ['Tier-1 RAID controller card', p.tier1.raid_card], ['Tier-1 hard drives', p.tier1.hdd],
+      ['Comparison hard drive', p.hdd], ['Electricity', p.electricity], ['Cooling', p.cooling]
     ];
     return list.map(function (x) {
       return '<a href="' + esc(x[1].source_url) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>';
@@ -518,8 +569,8 @@
   ];
   function catOf(label) {
     if (/power/i.test(label)) return 'power';
-    if (/^MARCIA base software/.test(label)) return 'software';
-    if (/cartridges|disk tier: hard drives|replacement drives|renewal/i.test(label)) return 'media';
+    if (/^MARCIA .*software/.test(label)) return 'software';
+    if (/cartridges|Tier-1 hard drives|replacement drives|renewal/i.test(label)) return 'media';
     return 'hardware';
   }
   function grouped(part) {
@@ -696,7 +747,7 @@
   // ---------- Hard drive assumption boxes ----------
   function fillHdd() {
     if (!el('hddCap') || !prices) return;
-    el('hddModel').textContent = prices.hdd.model_display || prices.hdd.label;
+    el('hddModel').textContent = prices.hdd.capacity_tb + ' TB enterprise hard drive'; // no maker names on the page
     el('hddCap').value = prices.hdd.capacity_tb;
     el('hddPrice').value = prices.hdd.price_usd.toFixed(2);
     el('hddMtbf').value = Math.round(mtbfIndustry());
@@ -745,9 +796,10 @@
 
     var saving = r.hdd.total - r.tape.total;
     var pct = r.hdd.total > 0 ? Math.round(saving / r.hdd.total * 100) : 0;
-    el('tcoSavings').textContent = saving > 0
+    el('tcoSavings').textContent = (saving > 0
       ? 'Cozaint MARCIA saves ' + money(saving) + ' (' + pct + '%) compared with the average complete hard drive surveillance system over ' + yrs(years) + ' of ownership.'
-      : 'At this size, the average hard drive system costs less than Cozaint MARCIA.';
+      : 'At this size, the average hard drive system costs less than Cozaint MARCIA.') +
+      (r.byQuote ? ' The LTO-10 40 TB cartridges are sold by quote and are not included in the Cozaint MARCIA total; please ask Cozaint for a quote.' : '');
 
     Array.prototype.forEach.call(el('tcoBreakdown').querySelectorAll('details[data-note]'), function (d) { openNotes[d.dataset.note] = d.open; });
     el('tcoBreakdown').innerHTML =
@@ -798,7 +850,7 @@
     avgPerRawTb: function () { return avgPerRawTb(); },
     priceBreaks: function () { return priceBreakTiers().map(function (t, i) { return { tier: i + 1, range: tierRange(i), discount: t.discount || 0 }; }); },
     hdd: function () {
-      return { model: prices.hdd.model_display || prices.hdd.label, capacity: hddCapacity(), price: hddPrice(), mtbf: hddMtbf(),
+      return { model: prices.hdd.capacity_tb + ' TB enterprise hard drive', capacity: hddCapacity(), price: hddPrice(), mtbf: hddMtbf(),
         afr: hddAfr(), sysPerTb: sysPerTb(), industryMtbf: mtbfIndustry(), survey: mtbfSurvey().length, changed: hddChanged() };
     },
     cloud: function (tb) { return cloudAvgPerTb(tb); },

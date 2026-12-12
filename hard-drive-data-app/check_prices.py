@@ -113,14 +113,17 @@ def main():
         if not isinstance(cmap, dict):
             problems.append("lto.cozaint_cartridge_prices_usd must be a list of prices by generation")
         else:
+            quote = get(new, ("lto", "cozaint_cartridge_quote_only")) or []
             for gen, val in cmap.items():
+                if val is None and gen in quote:
+                    continue  # quote-only cartridge (e.g. LTO-10 40 TB): the calculator shows "By quote"
                 if not (isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0):
-                    problems.append(f"lto.cozaint_cartridge_prices_usd.{gen} must be a positive number")
+                    problems.append(f"lto.cozaint_cartridge_prices_usd.{gen} must be a positive number (or null if listed in cozaint_cartridge_quote_only)")
     if old is not None:
-        for key in ("cozaint_cartridge_price_usd", "cozaint_cartridge_prices_usd"):
+        for key in ("cozaint_cartridge_price_usd", "cozaint_cartridge_prices_usd", "cozaint_cartridge_quote_only"):
             if get(old, ("lto", key)) != get(new, ("lto", key)):
                 problems.append(f"lto.{key} changed; only a person may change Cozaint prices")
-        for sec in ("cozaint_software", "cozaint_hardware", "cozaint_services"):
+        for sec in ("cozaint_software", "cozaint_hardware", "cozaint_services", "tier1"):
             if get(old, (sec,)) != get(new, (sec,)):
                 problems.append(f"{sec} changed; only a person may change Cozaint prices")
         if get(old, ("surveillance_systems", "volume_price_breaks")) != get(new, ("surveillance_systems", "volume_price_breaks")):
