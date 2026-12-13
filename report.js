@@ -158,6 +158,10 @@
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(GREY[0], GREY[1], GREY[2]);
     if (saving > 0) text('SCENARIO A: SAME RETENTION, LOWER COST', W - M - 16, y + 20, { align: 'right' });
     y += boxH + 12;
+    if (r.estimated) {
+      para('The LTO-10 40 TB cartridge price is an estimate and is included in the Cozaint MARCIA total. Please ask Cozaint for a final quote: info@cozaint.com.', 9, FOREST);
+      y += 4;
+    }
     if (r.byQuote) {
       para('The LTO-10 40 TB cartridges are sold by quote, so they are not included in the Cozaint MARCIA total. Please ask Cozaint for a quote: info@cozaint.com.', 9, FOREST);
       y += 4;
@@ -299,7 +303,7 @@
     var renew = T.renewalPrice(last.calc.ltoCapacity);
     para('*** Cozaint pricing. Cozaint Certified LTO media, the MARCIA LTO library and expansion modules, LTO library drives, SAS connectivity, MARCIA base software and the optional ' +
       'MARCIA annual software updates (from year 2, 15% of the MARCIA software price) are at Cozaint list price (MSRP), from the Cozaint MARCIA MSRP price list, effective December 10, 2026. ' +
-      'LTO-10 40 TB cartridges are sold by quote only and are left out of the total. ' +
+      'LTO-10 40 TB cartridges are shown at an estimated price and included in the total; the final price is by quote. ' +
       'The Tier-1 servers, their hardware RAID controller cards and hard drives (the ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier) are not Cozaint products and are at market price; ' +
       'they are the same equipment shown in the system drawing on page 1. Certified Media is required for MARCIA-managed writing. Freight, tax, installation and services are extra; ' +
       'suggested retail prices are nonbinding and subject to change.' +

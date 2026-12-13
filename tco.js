@@ -183,6 +183,11 @@
     var q = prices.lto.cozaint_cartridge_quote_only;
     return Array.isArray(q) && q.indexOf(String(gen)) >= 0;
   }
+  // Cartridges shown at an estimated price (LTO-10 40 TB, per Jay 2026-12-12): included in the total, with a note.
+  function estimatedPrice(gen) {
+    var q = prices.lto.cozaint_cartridge_estimated;
+    return Array.isArray(q) && q.indexOf(String(gen)) >= 0;
+  }
   function softwareUpdates() {
     var s = prices.cozaint_software;
     return s && s.annual_updates_usd > 0 ? s.annual_updates_usd : 0;
@@ -315,7 +320,7 @@
     // so the price list and the drawing always show the same servers, drives, cards and library.
     var SOL = window.COZAINT_SOLUTION;
     if (!SOL || !SOL.size) throw new Error('report-solution.js not loaded');
-    var cartPrice = cozCartridgePrice(gen), byQuote = quoteOnly(gen);
+    var cartPrice = cozCartridgePrice(gen), byQuote = quoteOnly(gen), estimated = !byQuote && estimatedPrice(gen);
     var cartridges = tb > 0 ? Math.ceil(tb / calc.ltoCapacity) : 0;
     var nDrives = calc.tapeDrives;
     var tierPct = Math.round(p.tape_system.disk_tier_fraction * 100);
@@ -355,7 +360,7 @@
     var tapeLines = [
       byQuote
         ? line('Cozaint Certified LTO cartridges ***', 'By quote: ' + num(cartridges) + ' × LTO-10 40 TB Certified cartridges. Not included in this total; please ask Cozaint for a quote (info@cozaint.com)', 0)
-        : line('Cozaint Certified LTO cartridges ***', num(cartridges) + ' × ' + money2(cartPrice) + ' (' + calc.ltoCapacity + ' TB each)', cartridges * cartPrice),
+        : line('Cozaint Certified LTO cartridges ***', num(cartridges) + ' × ' + money2(cartPrice) + ' (' + calc.ltoCapacity + ' TB each' + (estimated ? '; estimated price, final price by quote' : '') + ')', cartridges * cartPrice),
       renew > 0 ? line('MARCIA Media Lifecycle Renewal ***', renewDetail, renewals * renew) : null,
       line('MARCIA LTO library ***', libText + ', ' + num(lib.slots) + ' cartridge slots', lib.cost),
       line('LTO library drives ***', num(nDrives) + ' × ' + money2(drv.price_usd) + ' (' + drv.name + ', ' + drv.sku + ')', nDrives * drv.price_usd),
@@ -388,6 +393,7 @@
     return {
       tb: tb, years: years, cartridges: cartridges, renewals: renewals,
       byQuote: byQuote,
+      estimated: estimated,
       system: { servers: z.tier.list.length, tierDrives: tDrives, enclosures: 0, tierTb: tierTb, tapeDrives: nDrives, libSlots: lib.slots, libExpansions: lib.exp },
       tape: { lines: tapeLines, total: sum(tapeLines) },
       hdd: { lines: hddLines, total: sum(hddLines), rawTb: d.rawTb, perTb: avg, effPerTb: eff, priceBreak: brk },
@@ -453,7 +459,7 @@
     return noteBox('cozaint', '*** Cozaint pricing and Media Lifecycle Renewal', '<p>Everything Cozaint sells is shown at Cozaint list price (MSRP): ' +
       'Cozaint Certified LTO media, the MARCIA LTO library and expansion modules, LTO library drives, SAS connectivity and MARCIA base software. ' +
       'Libraries are sold without drives. Optional MARCIA annual software updates start in year 2 (' + money2(softwareUpdates()) + ' a year, 15% of the MARCIA software price); technical support is quoted separately. ' +
-      'LTO-10 40 TB cartridges are sold by quote only, so they are left out of the total. ' +
+      'LTO-10 40 TB cartridges are shown at an estimated price and included in the total; the final price is by quote. ' +
       'The Tier-1 servers, their hardware RAID controller cards and hard drives (the ' + Math.round(prices.tape_system.disk_tier_fraction * 100) + '% disk tier) are not Cozaint products, so they are shown at market price. ' +
       'Prices are from the Cozaint MARCIA MSRP price list, effective December 10, 2026. Certified Media is required for MARCIA-managed writing; renewal applies only to each eligible cartridge reformat and reuse. ' +
       'Freight, tax, installation and services are extra; suggested retail prices are nonbinding and subject to change.</p>' +
@@ -799,7 +805,8 @@
     el('tcoSavings').textContent = (saving > 0
       ? 'Cozaint MARCIA saves ' + money(saving) + ' (' + pct + '%) compared with the average complete hard drive surveillance system over ' + yrs(years) + ' of ownership.'
       : 'At this size, the average hard drive system costs less than Cozaint MARCIA.') +
-      (r.byQuote ? ' The LTO-10 40 TB cartridges are sold by quote and are not included in the Cozaint MARCIA total; please ask Cozaint for a quote.' : '');
+      (r.byQuote ? ' The LTO-10 40 TB cartridges are sold by quote and are not included in the Cozaint MARCIA total; please ask Cozaint for a quote.' : '') +
+      (r.estimated ? ' The LTO-10 40 TB cartridge price is an estimate; please ask Cozaint for a final quote (info@cozaint.com).' : '');
 
     Array.prototype.forEach.call(el('tcoBreakdown').querySelectorAll('details[data-note]'), function (d) { openNotes[d.dataset.note] = d.open; });
     el('tcoBreakdown').innerHTML =

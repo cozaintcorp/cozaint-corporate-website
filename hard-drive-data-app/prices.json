@@ -145,9 +145,9 @@
       "12": 299.0,
       "18": 349.0,
       "30": 699.0,
-      "40": null
+      "40": 999.0
     },
-    "cozaint_price_source": "Cozaint MARCIA MSRP price list, effective December 10, 2026: COZLTO8MED $299, COZLTO9MED $349, COZLTO10AMED $699, COZLTO10BMED (LTO-10 40 TB) by quote only (null = quote only; the calculator shows 'By quote' and leaves it out of the total).",
+    "cozaint_price_source": "Cozaint MARCIA MSRP price list, effective December 10, 2026: COZLTO8MED $299, COZLTO9MED $349, COZLTO10AMED $699, COZLTO10BMED (LTO-10 40 TB) by quote only. Per Jay (2026-12-12) the calculator shows an estimated 40 TB price with a note: $999.00 (estimate set by Omar, 2026-12-12). Listed in cozaint_cartridge_estimated; replace when Cozaint sets a 40 TB price.",
     "cozaint_note": "Cozaint Certified cartridge prices set by Cozaint. When present, the calculator uses cozaint_cartridge_prices_usd for each LTO generation instead of the market price (cozaint_cartridge_price_usd is the LTO-9 price, kept for older copies of tco.js). Only a person changes these; the monthly agent never does.",
     "source_name": "TapeBackup.org LTO tape price tracker",
     "source_url": "https://tapebackup.org/lto-tape-price-trend",
@@ -155,7 +155,8 @@
     "archival_life_years": 30,
     "archival_life_note": "LTO cartridges are designed for a 30-year archival life (Overland-Tandberg LTO media data sheet).",
     "archival_life_source_url": "https://www.overlandtandberg.com/products/neo-tape/lto-media/",
-    "cozaint_cartridge_quote_only": [
+    "cozaint_cartridge_quote_only": [],
+    "cozaint_cartridge_estimated": [
       "40"
     ]
   },
