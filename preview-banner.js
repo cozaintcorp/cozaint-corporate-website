@@ -3,12 +3,9 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 24: the Prisons, Municipalities, and College campuses webinars are ready. Each now has a questionnaire button on the Webinars page and on its own industry page. The buttons open the questionnaires at webinar.cozaint.com, which go live just before this update.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 26: the MARCIA page has the new "What is MARCIA" video at the top.';
   var CHANGES = [
-    ['Webinars', 'webinars.html'],
-    ['Prisons', 'prisons.html'],
-    ['Municipalities', 'municipalities.html'],
-    ['College campuses', 'campuses.html']
+    ['MARCIA', 'marcia.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '');
   var d = document.createElement('div');
