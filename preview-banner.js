@@ -3,7 +3,7 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the Cozaint LTO tape cartridge picture from Poster 1 is now on the home page and the Intersec page.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the Cozaint LTO tape cartridge picture from Poster 1 is now on the home page and the Intersec page, with new wording about the Patented MARCIA platform on both.';
   var CHANGES = [
     ['Home (LTO tape picture)', 'index.html'],
     ['Intersec (LTO tape picture)', 'intersec/']
