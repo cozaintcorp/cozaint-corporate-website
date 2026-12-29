@@ -61,6 +61,10 @@
   .ix-parts figcaption{padding:14px 16px;font-size:14.5px;line-height:1.45;color:var(--grey-600);border-top:1px solid var(--line)}
   .ix-parts b{display:block;font-size:16px;color:var(--ink)}
   .ix-pdf{margin-top:18px}
+  .ix-mail{margin-top:10px}
+  .ix-build .ix-mail{margin:18px 0 0 8px}
+  .ix-mail-status:empty{display:none}
+  @media (max-width:560px){.ix-build .btn{display:block;width:100%;margin-left:0!important}.ix-build .ix-mail{margin-top:10px}}
   .ix-jump{margin:12px 0 0;text-align:center;font-size:15px}
   .ix-jump a{text-decoration:underline}
   @media (max-width:860px){.ix-swipe{display:block;font-size:14px}.ix-drawing svg{width:900px}.ix-parts{grid-template-columns:1fr 1fr;gap:12px}.ix-parts figcaption{padding:12px}}
@@ -140,6 +144,8 @@
           <ul class="tco-legend" id="tcoLegend"></ul>
           <div class="tco-cloud" id="tcoCloudNote"></div>
           <button type="button" class="btn btn-primary btn-full ix-pdf" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
+          <button type="button" class="btn btn-secondary btn-full ix-mail" data-email-report data-track="pdf_report_emailed">Email me my PDF report</button>
+          <p class="form-status ix-mail-status" role="status" aria-live="polite"></p>
           <p class="ix-jump"><a href="intersec/#ixBuild">See the equipment for these numbers &darr;</a></p>
           <div class="tco-cta">
             <p class="tco-cta-text">Have a Cozaint storage specialist validate these savings for your organization.</p>
@@ -217,6 +223,8 @@
 
           <div class="tco-report">
             <button type="button" class="btn btn-primary tco-pdf-btn" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
+            <button type="button" class="btn btn-secondary tco-pdf-btn ix-mail" data-email-report data-track="pdf_report_emailed">Email me my PDF report</button>
+            <p class="form-status ix-mail-status" role="status" aria-live="polite"></p>
             <p class="calc-hint">Your MARCIA solution as a PDF: a drawing of the system built for these numbers, then the pricing and savings with the full cost breakdown, then a glossary with a picture of each part. It is created on this device.</p>
             <p class="tco-report-msg" id="tcoReportMsg" role="status"></p>
           </div>
@@ -298,6 +306,8 @@
       <div class="ix-parts" id="ixParts"></div>
       <p class="calc-hint">Reference pictures. The equipment supplied may look different.</p>
       <button type="button" class="btn btn-primary ix-pdf" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
+      <button type="button" class="btn btn-secondary ix-mail" data-email-report data-track="pdf_report_emailed">Email me my PDF report</button>
+      <p class="form-status ix-mail-status" role="status" aria-live="polite"></p>
       <p class="calc-hint">The PDF has this drawing, the full cost breakdown and a picture of every part.</p>
     </div>
     <a class="tco-mbar is-empty" id="tcoMbar" href="intersec/#tcoChart" aria-label="Back to the savings summary"><span id="tcoMbarText"></span><span class="tco-mbar-go" aria-hidden="true">View ↑</span></a>
@@ -347,7 +357,7 @@
 <script src="calculator.js?v=20261212a"></script>
 <script src="tco.js?v=20261212a"></script>
 <script src="report-solution.js?v=20261212a"></script>
-<script src="report.js?v=20261212a"></script>
+<script src="report.js?v=20261229a"></script>
 <script src="intersec/equipment.js"></script>
 <script src="lead-config.js"></script>
 <script src="script.js?v=20261203"></script>
@@ -412,6 +422,40 @@
       gs.className = 'form-status ok'; gs.textContent = 'Thank you. Your savings are ready. You can keep changing the numbers.';
       reveal();
     }).catch(fail);
+  });
+  // "Email me my PDF report": makes the same PDF and asks the lead box to email it to the visitor.
+  function toBase64(blob) {
+    return new Promise(function (ok, bad) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = bad;
+      r.readAsDataURL(blob);
+    });
+  }
+  var mailers = document.querySelectorAll('[data-email-report]');
+  mailers.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var note = b.nextElementSibling, label = b.textContent, to = em.value.trim();
+      var ctrl = new AbortController(), timer;
+      note.className = 'form-status ix-mail-status'; note.textContent = '';
+      if (!em.checkValidity()) { em.reportValidity(); return; }
+      mailers.forEach(function (x) { x.disabled = true; });
+      b.textContent = 'Sending...';
+      window.COZAINT_REPORT.make().then(function (f) { return toBase64(f.doc.output('blob')); }).then(function (pdf) {
+        timer = setTimeout(function () { ctrl.abort(); }, 60000);
+        return fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctrl.signal,
+          body: JSON.stringify({ action: 'report', email: to, pdf: pdf }) });
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok || !res.sent) throw new Error('not sent');
+        note.className = 'form-status ix-mail-status ok';
+        note.textContent = 'Sent to ' + to + '. It can take a few minutes to arrive.';
+      }).catch(function () {
+        note.className = 'form-status ix-mail-status err';
+        note.textContent = 'We could not email the report. Please use Download my PDF report instead.';
+      }).then(function () {
+        clearTimeout(timer); b.textContent = label;
+        mailers.forEach(function (x) { x.disabled = false; });
+      });
+    });
   });
   again.addEventListener('click', function () { location.replace(location.pathname + location.search); });
 

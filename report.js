@@ -354,7 +354,12 @@
 
     var safe = (name || 'Customer').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Customer';
     var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    doc.save('Cozaint_MARCIA_Solution_' + safe + '_' + iso + '.pdf');
+    return { doc: doc, name: 'Cozaint_MARCIA_Solution_' + safe + '_' + iso + '.pdf' };
+  }
+
+  // Makes the PDF and hands it back, so a page can download it or email it.
+  function make() {
+    return loadLibs().then(function () { return Promise.all([loadLogo(), loadSolutionImages()]); }).then(function (a) { return build(a[0], a[1]); });
   }
 
   function onClick(e) {
@@ -366,12 +371,14 @@
     }
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Creating PDF…';
-    loadLibs().then(function () { return Promise.all([loadLogo(), loadSolutionImages()]); }).then(function (a) { build(a[0], a[1]); })
+    make().then(function (f) { f.doc.save(f.name); })
       .catch(function () {
         if (msg) msg.textContent = 'The report could not be created. Please try again, or call 760-975-8000.';
       })
       .then(function () { btn.disabled = false; btn.textContent = label; });
   }
+
+  window.COZAINT_REPORT = { make: make };
 
   document.addEventListener('DOMContentLoaded', function () {
     Array.prototype.forEach.call(document.querySelectorAll('[data-report]'), function (b) {
