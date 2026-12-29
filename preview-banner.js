@@ -3,9 +3,10 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 28: new Intersec Dubai 2027 page.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: new Intersec Dubai 2027 page with stand number, dates and QB logo; MARCIA page has a new picture in step 03 of "How MARCIA works".';
   var CHANGES = [
-    ['Intersec Dubai 2027 (new)', 'intersec/']
+    ['Intersec Dubai 2027 (new)', 'intersec/'],
+    ['MARCIA (How it works)', 'marcia.html#how-it-works']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '').replace(/\/intersec\/$/, '/');
   var d = document.createElement('div');
