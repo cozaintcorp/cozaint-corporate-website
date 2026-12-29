@@ -49,7 +49,21 @@
     .ix-stand{margin-bottom:0;font-size:16px}
     .ix-hero h2{font-size:24px;margin-bottom:14px}
   }
-  .ix-locked .calc-chart-col,.ix-locked .tco-report,.ix-locked .calc-results,.ix-locked .tco-mbar{display:none!important}
+  .ix-locked .calc-chart-col,.ix-locked .tco-report,.ix-locked .ix-build,.ix-locked .calc-results,.ix-locked .tco-mbar{display:none!important}
+  .ix-build{padding-top:56px;scroll-margin-top:0}
+  .ix-build h2{margin-bottom:10px}
+  .ix-swipe{display:none}
+  .ix-drawing{margin:22px 0;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#f5f3ee}
+  .ix-drawing svg{display:block;width:100%;height:auto}
+  .ix-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .ix-parts figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .ix-parts img{display:block;width:100%;height:auto}
+  .ix-parts figcaption{padding:14px 16px;font-size:14.5px;line-height:1.45;color:var(--grey-600);border-top:1px solid var(--line)}
+  .ix-parts b{display:block;font-size:16px;color:var(--ink)}
+  .ix-pdf{margin-top:18px}
+  .ix-jump{margin:12px 0 0;text-align:center;font-size:15px}
+  .ix-jump a{text-decoration:underline}
+  @media (max-width:860px){.ix-swipe{display:block;font-size:14px}.ix-drawing svg{width:900px}.ix-parts{grid-template-columns:1fr 1fr;gap:12px}.ix-parts figcaption{padding:12px}}
   .ix-gate{margin:22px 0 4px}
   .ix-gate .btn+.btn,.ix-gate .form-status+.btn{margin-top:10px}
   .ix-gate [hidden]{display:none}
@@ -125,6 +139,8 @@
           <div class="tco-bars" id="tcoBars" role="group" aria-label="Cost of the Cozaint MARCIA system and the average complete hard drive surveillance system by type of cost"></div>
           <ul class="tco-legend" id="tcoLegend"></ul>
           <div class="tco-cloud" id="tcoCloudNote"></div>
+          <button type="button" class="btn btn-primary btn-full ix-pdf" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
+          <p class="ix-jump"><a href="intersec/#ixBuild">See the equipment for these numbers &darr;</a></p>
           <div class="tco-cta">
             <p class="tco-cta-text">Have a Cozaint storage specialist validate these savings for your organization.</p>
             <div class="tco-cta-btns">
@@ -200,7 +216,7 @@
           </div>
 
           <div class="tco-report">
-            <button type="button" class="btn btn-primary tco-pdf-btn" data-report data-track="pdf_report_downloaded">Build Your Solution</button>
+            <button type="button" class="btn btn-primary tco-pdf-btn" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
             <p class="calc-hint">Your MARCIA solution as a PDF: a drawing of the system built for these numbers, then the pricing and savings with the full cost breakdown, then a glossary with a picture of each part. It is created on this device.</p>
             <p class="tco-report-msg" id="tcoReportMsg" role="status"></p>
           </div>
@@ -273,6 +289,17 @@
         </div>
       </div>
     </div>
+    <div class="section-inner ix-build" id="ixBuild" hidden>
+      <p class="eyebrow eyebrow-dark">Your equipment</p>
+      <h2>What your system looks like.</h2>
+      <p>Drawn for the numbers in the calculator. Change a number and the drawing changes with it.</p>
+      <p class="ix-swipe">Swipe sideways to see the whole drawing.</p>
+      <div class="ix-drawing" id="ixDrawing" tabindex="0" role="group" aria-label="Equipment drawing"></div>
+      <div class="ix-parts" id="ixParts"></div>
+      <p class="calc-hint">Reference pictures. The equipment supplied may look different.</p>
+      <button type="button" class="btn btn-primary ix-pdf" data-report data-track="pdf_report_downloaded">Download my PDF report</button>
+      <p class="calc-hint">The PDF has this drawing, the full cost breakdown and a picture of every part.</p>
+    </div>
     <a class="tco-mbar is-empty" id="tcoMbar" href="intersec/#tcoChart" aria-label="Back to the savings summary"><span id="tcoMbarText"></span><span class="tco-mbar-go" aria-hidden="true">View ↑</span></a>
   </section>
 
@@ -321,6 +348,7 @@
 <script src="tco.js?v=20261212a"></script>
 <script src="report-solution.js?v=20261212a"></script>
 <script src="report.js?v=20261212a"></script>
+<script src="intersec/equipment.js"></script>
 <script src="lead-config.js"></script>
 <script src="script.js?v=20261203"></script>
 <script>
