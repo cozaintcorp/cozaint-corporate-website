@@ -3,11 +3,10 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the "View industry-specific webinars" button at the top of the home page now opens the Webinars page; the Intersec page has its own storage calculator that asks for an email address, with buttons to download or email the PDF, and the equipment drawing.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the Cozaint LTO tape cartridge picture from Poster 1 is now on the home page and the Intersec page.';
   var CHANGES = [
-    ['Home (webinars button)', 'index.html'],
-    ['Webinars', 'webinars.html'],
-    ['Intersec (new calculator)', 'intersec/']
+    ['Home (LTO tape picture)', 'index.html'],
+    ['Intersec (LTO tape picture)', 'intersec/']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '').replace(/\/intersec\/$/, '/');
   var d = document.createElement('div');
