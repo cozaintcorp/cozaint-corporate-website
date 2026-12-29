@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<base href="../"><!-- lets the shared calculator scripts find assets/, vendor/ and prices from this folder -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Intersec Global Dubai 2027 | Cozaint</title>
 <link rel="canonical" href="https://cozaint.com/intersec/">
@@ -9,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="styles.css">
 <style>
   .ix-top{background:var(--paper);padding:16px 24px;border-bottom:1px solid var(--line)}
   .ix-top img{height:36px;width:auto}
@@ -48,6 +49,11 @@
     .ix-stand{margin-bottom:0;font-size:16px}
     .ix-hero h2{font-size:24px;margin-bottom:14px}
   }
+  .ix-locked .calc-chart-col,.ix-locked .tco-report,.ix-locked .calc-results,.ix-locked .tco-mbar{display:none!important}
+  .ix-gate{margin:22px 0 4px}
+  .ix-gate .btn+.btn,.ix-gate .form-status+.btn{margin-top:10px}
+  .ix-gate [hidden]{display:none}
+  #calcEmail{width:100%;font-family:inherit;font-size:15px;padding:12px 14px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink)}
 </style>
 <!-- Microsoft Clarity (visitor analytics). Runs only on cozaint.com, not on the review copy. -->
 <script type="text/javascript">
@@ -61,7 +67,7 @@
 </script>
 </head>
 <body>
-<header class="ix-top"><a href="../index.html" class="logo"><img src="../assets/cozaint-logo-green.png" width="800" height="160" alt="Cozaint home"></a></header>
+<header class="ix-top"><a href="index.html" class="logo"><img src="assets/cozaint-logo-green.png" width="800" height="160" alt="Cozaint home"></a></header>
 
 <main>
   <section class="ix-hero">
@@ -71,16 +77,16 @@
         <h1>Retain Years of Video. Not Just Days.</h1>
         <p class="ix-sub">Discover MARCIA&trade; Intelligent Video Lifecycle Management.</p>
         <p class="ix-stand"><b>Visit us at Stand 2-D43</b><span>January 12&ndash;14, 2027</span><span>Dubai World Trade Centre</span></p>
-        <img class="ix-photo" src="../assets/hollywood-lto-library.jpg" width="800" height="600" alt="Cozaint LTO tape library with cartridges loading into the drives">
+        <img class="ix-photo" src="assets/hollywood-lto-library.jpg" width="800" height="600" alt="Cozaint LTO tape library with cartridges loading into the drives">
       </div>
       <div>
         <h2>What would you like to explore?</h2>
         <div class="ix-list">
-          <a class="ix-main" data-carry data-track="intersec_calculator_clicked" href="../assessment.html#calculator"><span><b>Calculate My Storage Savings</b><small>Compare MARCIA with disk and cloud</small></span></a>
+          <a class="ix-main" data-track="intersec_calculator_clicked" href="intersec/#calculator"><span><b>Calculate My Storage Savings</b><small>Compare MARCIA with disk and cloud</small></span></a>
           <a data-carry data-track="intersec_demo_clicked" href="https://calendly.com/cozaint/15min" target="_blank" rel="noopener"><span><b>Schedule a MARCIA Demonstration</b><small>Pick a time with Jay Bartlett, CEO</small></span></a>
-          <a data-track="intersec_ebook_clicked" href="../assets/hollywood-comes-to-video-surveillance-2027.pdf" target="_blank" rel="noopener"><span><b>Get the Hollywood eBook</b><small>Hollywood Comes to Video Surveillance, 2027 Edition (PDF)</small></span></a>
-          <a data-track="intersec_ae_guide_clicked" href="../assets/Cozaint_AE_Design_Guide_v7.0_2026-12.pdf" target="_blank" rel="noopener"><span><b>Get the A&amp;E Design Guide</b><small>For architects, engineers and integrators (PDF)</small></span></a>
-          <a data-carry data-track="intersec_partner_clicked" href="../partners.html#apply"><span><b>Become a Cozaint Partner</b><small>For resellers and integrators</small></span></a>
+          <a data-track="intersec_ebook_clicked" href="assets/hollywood-comes-to-video-surveillance-2027.pdf" target="_blank" rel="noopener"><span><b>Get the Hollywood eBook</b><small>Hollywood Comes to Video Surveillance, 2027 Edition (PDF)</small></span></a>
+          <a data-track="intersec_ae_guide_clicked" href="assets/Cozaint_AE_Design_Guide_v7.0_2026-12.pdf" target="_blank" rel="noopener"><span><b>Get the A&amp;E Design Guide</b><small>For architects, engineers and integrators (PDF)</small></span></a>
+          <a data-carry data-track="intersec_partner_clicked" href="partners.html#apply"><span><b>Become a Cozaint Partner</b><small>For resellers and integrators</small></span></a>
         </div>
       </div>
     </div>
@@ -88,9 +94,191 @@
 
   <p class="ix-tag">Protect More, Preserve More, Unlock More, Spend Less</p>
 
+  <!-- Intersec copy of the storage calculator: same as assessment.html, plus a required email -->
+  <section class="calc-section ix-locked" id="calculator">
+    <div class="section-inner calc-grid">
+      <div class="calc-intro">
+        <p class="eyebrow eyebrow-dark">Storage savings calculator</p>
+        <h2>See what you could save.</h2>
+        <p>Enter your email, camera count, resolution and retention target. You will see the cost of Cozaint MARCIA next to hard drive and cloud storage, sized with the same model Cozaint uses internally.</p>
+      </div>
+
+      <div class="calc-chart-col">
+        <div class="tco-chart" id="tcoChart" hidden>
+          <p class="tco-chart-eyebrow">Your system at a glance</p>
+          <div class="tco-scen-grid">
+            <div class="tco-save" id="tcoSave">
+              <p class="tco-scen-tag">Scenario A · Same retention, lower cost</p>
+              <p class="tco-save-label" id="tcoSaveLabel">You save with Cozaint MARCIA</p>
+              <p class="tco-chart-hero" id="tcoChartHero">—</p>
+              <p class="tco-save-pct" id="tcoSavePct"></p>
+            </div>
+            <div class="tco-save tco-scen-b" id="tcoScenB" hidden>
+              <p class="tco-scen-tag">Scenario B · Same budget, longer retention</p>
+              <p class="tco-save-label">Keep your video for</p>
+              <p class="tco-chart-hero" id="tcoScenBHero">—</p>
+              <p class="tco-save-pct" id="tcoScenBPct"></p>
+            </div>
+          </div>
+          <p class="tco-chart-sub" id="tcoChartSub"></p>
+          <p class="tco-chart-sub" id="tcoScenBSub"></p>
+          <div class="tco-bars" id="tcoBars" role="group" aria-label="Cost of the Cozaint MARCIA system and the average complete hard drive surveillance system by type of cost"></div>
+          <ul class="tco-legend" id="tcoLegend"></ul>
+          <div class="tco-cloud" id="tcoCloudNote"></div>
+          <div class="tco-cta">
+            <p class="tco-cta-text">Have a Cozaint storage specialist validate these savings for your organization.</p>
+            <div class="tco-cta-btns">
+              <button type="button" class="btn btn-primary" data-validate>Validate my savings</button>
+              <a class="btn btn-secondary" href="https://calendly.com/cozaint/15min" target="_blank" rel="noopener" data-track="book_meeting_clicked">Book a meeting with Jay</a>
+            </div>
+            <p class="tco-cta-note">A 15-minute call with Cozaint CEO Jay Bartlett. Pick a time that suits you.</p>
+          </div>
+          <p class="tco-chart-foot">Point at a bar for details. Every line of the math is in the cost breakdown under the calculator.</p>
+          <div class="tco-tip" id="tcoTip" role="status" hidden></div>
+        </div>
+      </div>
+
+      <div class="calc-card">
+        <div class="calc-card-head">
+          <span>Storage Calculator</span>
+        </div>
+
+        <div class="calc-body">
+          <label for="calcCustomer">Customer name</label>
+          <input type="text" id="calcCustomer" placeholder="Customer or organization" autocomplete="off">
+
+          <label for="calcEmail">Email address</label>
+          <input type="email" id="calcEmail" placeholder="you@company.com" autocomplete="off" required aria-describedby="calcEmailHelp">
+          <p class="calc-hint" id="calcEmailHelp">Needed to see your savings. Cozaint receives your email address and the numbers you enter, and may contact you about them.</p>
+
+          <div class="calc-row">
+            <div>
+              <label for="calcCameras">Number of cameras</label>
+              <input type="number" id="calcCameras" min="1" value="200">
+            </div>
+            <div>
+              <label for="calcResolution">Resolution</label>
+              <select id="calcResolution"></select>
+            </div>
+          </div>
+
+          <div class="calc-row">
+            <div>
+              <label for="calcFps">Frames per second</label>
+              <input type="number" id="calcFps" min="1" max="120" value="20">
+            </div>
+            <div>
+              <label for="calcRetention">Retention days</label>
+              <input type="number" id="calcRetention" min="1" value="730">
+            </div>
+          </div>
+
+          <label for="calcLto">LTO tape generation</label>
+          <select id="calcLto" aria-describedby="calcLtoHelp">
+            <option value="12">LTO-8: 12 TB per cartridge</option>
+            <option value="18" selected>LTO-9: 18 TB per cartridge</option>
+            <option value="30">LTO-10: 30 TB per cartridge</option>
+            <option value="40">LTO-10: 40 TB per cartridge (newest cartridges, estimated price)</option>
+          </select>
+          <p class="calc-hint" id="calcLtoHelp">Switch generations to see how the number of cartridges, the LTO drives and the prices change.</p>
+
+          <label for="calcBitrate">Bit rate</label>
+          <div class="calc-unit">
+            <input type="number" id="calcBitrate" min="1" step="any" inputmode="decimal" placeholder="" aria-describedby="calcBitrateHelp">
+            <span class="calc-unit-label">kilobits per second</span>
+          </div>
+          <p class="calc-hint" id="calcBitrateHelp">Optional: each camera's bit rate, if you know it. When filled in, it is used instead of the bit rate calculated from resolution, frames per second and motion. Leave it blank to use the calculated bit rate shown in grey.</p>
+
+          <label for="calcMotion">Motion percentage <span id="motionVal">24%</span></label>
+          <input type="range" id="calcMotion" min="1" max="100" value="24" aria-describedby="calcMotionHelp">
+          <p class="calc-hint" id="calcMotionHelp">How much of the picture is usually moving. Quiet areas (hallways, storerooms, nights): <span style="white-space:nowrap">10–25%</span>. Typical offices and lobbies: <span style="white-space:nowrap">25–50%</span>. Busy places (retail floors, stations, roads): <span style="white-space:nowrap">50% or more</span>.</p>
+
+          <div class="ix-gate">
+            <button type="button" class="btn btn-primary btn-full" id="ixShow">Show my savings</button>
+            <p class="form-status" id="ixGateStatus" role="status" aria-live="polite"></p>
+            <button type="button" class="btn btn-secondary btn-full" id="ixAgain" hidden>Start over for a new visitor</button>
+          </div>
+
+          <div class="tco-report">
+            <button type="button" class="btn btn-primary tco-pdf-btn" data-report data-track="pdf_report_downloaded">Build Your Solution</button>
+            <p class="calc-hint">Your MARCIA solution as a PDF: a drawing of the system built for these numbers, then the pricing and savings with the full cost breakdown, then a glossary with a picture of each part. It is created on this device.</p>
+            <p class="tco-report-msg" id="tcoReportMsg" role="status"></p>
+          </div>
+
+          <details class="calc-advanced">
+            <summary>Advanced settings</summary>
+            <div class="calc-row">
+              <div>
+                <label for="calcBpp">Bits per pixel (BPP)</label>
+                <input type="number" id="calcBpp" min="0.01" max="1" step="0.01" value="0.15">
+              </div>
+            </div>
+          </details>
+
+          <div class="calc-results" id="calcResults">
+            <p class="calc-results-label">Results</p>
+            <div class="calc-results-grid">
+              <div><span>Bitrate per camera</span><strong id="rBitrate">—</strong></div>
+              <div><span>Storage per camera / day</span><strong id="rPerCamDay">—</strong></div>
+              <div><span>Video written to tape / day</span><strong id="rDailyTb">—</strong></div>
+              <div><span>Total retention storage</span><strong id="rTotalTb">—</strong></div>
+              <div><span>LTO cartridges needed</span><strong id="rSlots">—</strong></div>
+              <div><span>Cartridges written / day</span><strong id="rSlotsDay">—</strong></div>
+              <div><span>LTO drives needed</span><strong id="rDrives">—</strong></div>
+              <div><span>Write time / day</span><strong id="rHours">—</strong></div>
+            </div>
+            <p class="calc-hint calc-drive-note" id="rDriveNote">LTO drives: one drive writes for up to 23.5 hours a day (a half-hour buffer), at MARCIA's conservative planning speed of 70% of the drive's rated speed: 210 MB/s for LTO-8 and LTO-9 (about 17.77 TB a day) and 280 MB/s for LTO-10 (about 23.69 TB a day). Daily video = cameras × bit rate in Mbps × 0.0108 TB. Write drives are added until the day's video fits, plus one more drive for recall and playback.</p>
+          </div>
+
+          <div class="calc-results tco-box" id="tcoBox">
+            <p class="calc-results-label">Cost comparison at today's prices</p>
+            <label for="tcoYears">Years you own the system</label>
+            <input type="number" id="tcoYears" min="1" max="20" value="2" aria-describedby="tcoYearsHelp">
+            <p class="calc-hint" id="tcoYearsHelp">Costs are added up over this period. It is different from retention: retention is how long each day's video is kept; ownership is how long the system runs and keeps recording. It starts out matching your retention.</p>
+            <div class="tco-assume">
+              <p class="tco-assume-title">Hard drive assumptions</p>
+              <p class="calc-hint">Drive used for the comparison: <strong id="hddModel">—</strong>. Change any value to see how it affects the costs.</p>
+              <div class="calc-row">
+                <div>
+                  <label for="hddCap">Capacity per drive</label>
+                  <div class="calc-unit"><input type="number" id="hddCap" min="1" step="any" inputmode="decimal"><span class="calc-unit-label">TB</span></div>
+                </div>
+                <div>
+                  <label for="hddPrice">Cost per drive</label>
+                  <div class="calc-unit"><span class="calc-unit-label">$</span><input type="number" id="hddPrice" min="1" step="any" inputmode="decimal"></div>
+                </div>
+              </div>
+              <div class="calc-row">
+                <div>
+                  <label for="hddMtbf">MTBF (mean time between failures)</label>
+                  <div class="calc-unit"><input type="number" id="hddMtbf" min="1000" step="any" inputmode="decimal"><span class="calc-unit-label">hours</span></div>
+                </div>
+                <div>
+                  <label for="hddSysTb">Complete hard drive system price</label>
+                  <div class="calc-unit"><span class="calc-unit-label">$</span><input type="number" id="hddSysTb" min="1" step="any" inputmode="decimal"><span class="calc-unit-label">per TB</span></div>
+                </div>
+              </div>
+              <p class="calc-hint">MTBF starts at the industry average of the manufacturers' published ratings for <span id="hddNSurvey">6</span> current enterprise and surveillance drive lines (all three hard drive makers), which means <span id="hddAfr">—</span> of drives fail each year. System price per TB starts at the average of <span id="hddNSys">5</span> verified current system providers. Details are in the notes below. <button type="button" class="tco-reset" id="hddReset" hidden>Reset to current values</button></p>
+            </div>
+            <div class="tco-grid">
+              <div class="tco-tape"><span>Cozaint MARCIA (LTO tape)</span><strong><span id="tcoTape">—</span><sup>*</sup></strong></div>
+              <div><span>Hard drive surveillance system (average)</span><strong><span id="tcoHdd">—</span><sup>*</sup></strong></div>
+              <div><span>Cloud storage (average)</span><strong><span id="tcoCloud">—</span><sup>*</sup></strong></div>
+            </div>
+            <p class="tco-savings" id="tcoSavings"></p>
+            <p class="tco-status" id="tcoStatus">Loading current prices…</p>
+            <div class="tco-breakdown" id="tcoBreakdown"></div>
+          </div>
+          <p class="calc-disclaimer">Planning estimate only. Your email address and numbers are sent to Cozaint® when you click Show my savings. Results require validation by a Cozaint specialist before use in a final system design.</p>
+        </div>
+      </div>
+    </div>
+    <a class="tco-mbar is-empty" id="tcoMbar" href="intersec/#tcoChart" aria-label="Back to the savings summary"><span id="tcoMbarText"></span><span class="tco-mbar-go" aria-hidden="true">View ↑</span></a>
+  </section>
+
   <section class="ix-partner">
     <p>Exhibiting with our partner</p>
-    <img src="../assets/quetta-byte-technologies-logo.png" width="332" height="132" alt="Quetta Byte Technologies LLC">
+    <img src="assets/quetta-byte-technologies-logo.png" width="332" height="132" alt="Quetta Byte Technologies LLC">
   </section>
 
   <section class="ix-follow">
@@ -105,16 +293,36 @@
       <p class="form-status" id="ixStatus" role="status" aria-live="polite"></p>
     </form>
   </section>
+  <div class="vs-modal" id="vsModal" hidden>
+    <form class="vs-card rv-formcard" id="vsForm" role="dialog" aria-modal="true" aria-labelledby="vsTitle" novalidate>
+      <button type="button" class="vs-close" data-vs-close aria-label="Close">&times;</button>
+      <h3 id="vsTitle">Validate my savings</h3>
+      <p>Have a Cozaint storage specialist validate these savings for your organization. Your calculator numbers come with this request, so there is nothing to retype.</p>
+      <div class="vs-summary" id="vsSummary"></div>
+      <label for="vsName">Your name</label><input id="vsName" autocomplete="name" required>
+      <label for="vsEmail">Work email</label><input id="vsEmail" type="email" autocomplete="email" required>
+      <label for="vsOrg">Organization</label><input id="vsOrg" autocomplete="organization" required>
+      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary btn-full">Send to a Cozaint specialist</button>
+      <p class="form-note">Only the numbers shown above and the three details you type are sent to Cozaint.</p>
+      <p class="form-status" id="vsStatus" role="status" aria-live="polite"></p>
+    </form>
+  </div>
 </main>
 
 <footer class="ix-foot">
-  <img src="../assets/cozaint-logo-white.png" width="751" height="153" alt="Cozaint">
-  <p><a href="mailto:info@cozaint.com">info@cozaint.com</a> &nbsp; <a href="tel:+17609758000">+1 760-975-8000</a> &nbsp; <a href="../index.html">cozaint.com</a></p>
+  <img src="assets/cozaint-logo-white.png" width="751" height="153" alt="Cozaint">
+  <p><a href="mailto:info@cozaint.com">info@cozaint.com</a> &nbsp; <a href="tel:+17609758000">+1 760-975-8000</a> &nbsp; <a href="index.html">cozaint.com</a></p>
   <p>&copy; 2026 Cozaint Corporation. All rights reserved.</p>
 </footer>
 
-<script src="../events.js"></script>
-<script src="../lead-config.js"></script>
+<script src="events.js"></script>
+<script src="calculator.js?v=20261212a"></script>
+<script src="tco.js?v=20261212a"></script>
+<script src="report-solution.js?v=20261212a"></script>
+<script src="report.js?v=20261212a"></script>
+<script src="lead-config.js"></script>
+<script src="script.js?v=20261203"></script>
 <script>
 /* Intersec 2027: remembers which QR code or link brought the visitor (utm_source), labels the
    visit in Clarity (custom tag "intersec_source"), and carries the label to the calculator,
@@ -130,6 +338,54 @@
     Object.keys(tags).forEach(function (k) { u.searchParams.set(k, tags[k]); });
     a.href = u.href;
   });
+
+  // Jump links on this page (the <base> tag would otherwise reload it).
+  document.querySelectorAll('a[href^="intersec/#"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.getElementById(a.getAttribute('href').split('#')[1]).scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  // Calculator: the email is sent to Cozaint first, then the savings appear.
+  var box = document.getElementById('calculator'), em = document.getElementById('calcEmail');
+  var show = document.getElementById('ixShow'), again = document.getElementById('ixAgain'), gs = document.getElementById('ixGateStatus');
+  var text = function (id) { var e = document.getElementById(id); return e.options ? e.options[e.selectedIndex].text : (e.value || e.textContent).trim(); };
+  function numbers() {
+    return [['Cameras', 'calcCameras'], ['Resolution', 'calcResolution'], ['Frames per second', 'calcFps'], ['Retention days', 'calcRetention'],
+      ['Motion %', 'calcMotion'], ['LTO tape', 'calcLto'], ['Bit rate per camera', 'rBitrate'], ['Total video stored', 'rTotalTb'],
+      ['Years of ownership', 'tcoYears'], ['Cozaint MARCIA', 'tcoTape'], ['Hard drive system (average)', 'tcoHdd'], ['Cloud (average)', 'tcoCloud']]
+      .map(function (r) { return r[0] + ': ' + text(r[1]); }).join('; ');
+  }
+  function reveal() {
+    box.classList.remove('ix-locked');
+    again.hidden = false;
+    document.getElementById('vsEmail').value = em.value.trim();
+    var c = document.getElementById('tcoChart');
+    (c.hidden ? document.getElementById('calcResults') : c).scrollIntoView({ behavior: 'smooth' });
+  }
+  show.addEventListener('click', function () {
+    gs.className = 'form-status'; gs.textContent = '';
+    em.value = em.value.trim();
+    if (!em.checkValidity()) { em.reportValidity(); return; }
+    var label = show.textContent, cust = document.getElementById('calcCustomer').value.trim();
+    var fail = function () {
+      show.disabled = false; show.textContent = 'Try sending my email again';
+      gs.className = 'form-status err'; gs.textContent = 'Your savings are shown, but we could not save your email address. Please try again.';
+      reveal();
+    };
+    if (!(window.COZAINT_LEAD || {}).send) { fail(); return; }
+    show.disabled = true; show.textContent = 'One moment...';
+    window.COZAINT_LEAD.send({ form: 'contact', name: cust || '(no name given)', email: em.value, phone: '', company: cust,
+      interest: 'Intersec Dubai 2027 calculator', message: 'Used the storage calculator on the Intersec page. Came from: ' + src + '. ' + numbers(),
+      calc: numbers(), source: 'Intersec calculator (' + src + ')', website: '' }).then(function () {
+      if (window.cozTrack) window.cozTrack('intersec_calculator_email');
+      show.hidden = true; em.readOnly = true;
+      gs.className = 'form-status ok'; gs.textContent = 'Thank you. Your savings are ready. You can keep changing the numbers.';
+      reveal();
+    }).catch(fail);
+  });
+  again.addEventListener('click', function () { location.replace(location.pathname + location.search); });
 
   var f = document.getElementById('ixForm'), st = document.getElementById('ixStatus');
   var cfg = window.COZAINT_LEAD || {};
@@ -157,6 +413,6 @@
   });
 })();
 </script>
-<script src="../preview-banner.js"></script>
+<script src="preview-banner.js"></script>
 </body>
 </html>

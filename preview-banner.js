@@ -3,10 +3,11 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the "View industry-specific webinars" button at the top of the home page now opens the Webinars page.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the "View industry-specific webinars" button at the top of the home page now opens the Webinars page; the Intersec page has its own storage calculator that asks for an email address.';
   var CHANGES = [
     ['Home (webinars button)', 'index.html'],
-    ['Webinars', 'webinars.html']
+    ['Webinars', 'webinars.html'],
+    ['Intersec (new calculator)', 'intersec/']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '').replace(/\/intersec\/$/, '/');
   var d = document.createElement('div');
