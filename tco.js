@@ -377,7 +377,7 @@
       line('Replacement drives: failures **', num(tReplace) + ' × ' + money2(tPrice) + ' (Tier-1 drives only. Tape cartridges do not spin, so they do not wear out this way)',
         tReplace * tPrice),
       tDrives > 0 ? wearOutLine({ drives: tDrives, refreshes: tRefreshes, refreshDrives: tDrives * tRefreshes }, tPrice, years) : null,
-      line('Replacement cartridges **', 'None. LTO cartridges are rated for ' + tapeLife() + ' years in archive, far longer than this ' + years + '-year period', 0),
+      line('Replacement cartridges **', 'None. LTO cartridges are rated for ' + tapeLife() + ' years on the shelf, far longer than this ' + years + '-year period', 0),
       line('Power and cooling', tPow.kw.toFixed(1) + ' kW around the clock for ' + yrs(years) + ', cooling included. Cartridges on the shelf use no power',
         tPow.cost)
     ].filter(function (l) { return l; });
