@@ -474,6 +474,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
    ============================================ */
 .site-footer { background: var(--forest-deep); }
 .footer-next { padding-top: 32px; padding-bottom: 56px; }
+.footer-next .next-step-card p { color: #a9b8b0; }
+.bt-spec { min-width: 0; overflow-wrap: anywhere; }
 .site-footer .eyebrow-light { font-size: 18.72px; }
 .contact-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; padding-bottom: 56px; }
 .contact-grid h2 { font-size: clamp(28px, 3.4vw, 40px); }
@@ -553,9 +555,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .footer-bottom-product { grid-template-columns: 1fr 2fr; }
 .footer-tagline { color: #9fb0a8; font-size: 14px; margin-top: 10px; }
-.footer-note { display: block; color: #5b6660; font-size: 13px; margin-top: 6px; }
+.footer-note { display: block; color: #a9b8b0; font-size: 13px; margin-top: 6px; }
 .footer-legal { padding-top: 0; padding-bottom: 32px; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 0; }
-.footer-legal p { color: #5b6660; font-size: 12px; margin: 24px 0 0; }
+.footer-legal p { color: #a9b8b0; font-size: 12px; margin: 24px 0 0; }
 
 /* ============================================
    Assessment / Calculator page
@@ -947,7 +949,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .bt-inside-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 64px; align-items: center; }
 .bt-inside-photo img { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.18); }
 .bt-inside-photo p { font-size: 13px; color: var(--grey-600); margin: 12px 0 0; text-align: center; }
-.bt-spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 22px; }
+.bt-spec-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin: 26px 0 22px; }
 .bt-spec { border: 1px solid var(--line); border-radius: 8px; padding: 16px 16px 14px; background: #fff; }
 .bt-spec b { display: block; font-family: var(--font-display); font-size: 28px; color: var(--forest); line-height: 1.1; }
 .bt-spec span { display: block; font-size: 13.5px; color: var(--grey-600); margin-top: 6px; }
@@ -968,7 +970,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 @media (max-width: 560px) {
   .bt-steps { grid-template-columns: 1fr; }
-  .bt-spec-grid { grid-template-columns: 1fr 1fr; }
+  .bt-spec-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .bt-chip { font-size: 13px; padding: 9px 14px; }
 }
 
