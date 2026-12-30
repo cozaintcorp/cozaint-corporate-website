@@ -3,10 +3,11 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: the Cozaint LTO tape cartridge picture from Poster 1 is now on the home page and the Intersec page, with new wording about the Patented MARCIA platform on both.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). Dec 29: corrections from the website review, on the pages, the PDFs and two videos.';
   var CHANGES = [
-    ['Home (LTO tape picture)', 'index.html'],
-    ['Intersec (LTO tape picture)', 'intersec/']
+    ['Home', 'index.html'], ['MARCIA', 'marcia.html'], ['ALICE1', 'alice1.html'], ['askALICE', 'askalice.html'],
+    ['FAQs', 'faq.html'], ['Downloads', 'downloads.html'], ['About', 'about.html'], ['Testimonials', 'testimonials.html'],
+    ['Separate: ideas for bigger changes', 'preview/index.html'], ['Separate: privacy policy draft', 'drafts/privacy-policy-draft.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '').replace(/\/intersec\/$/, '/');
   var d = document.createElement('div');
