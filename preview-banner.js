@@ -3,11 +3,11 @@
    Update CHANGES for each new preview. */
 (function () {
   if (location.hostname.indexOf('github.io') === -1) return;
-  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). December 30: new menu, new home page headline, new MARCIA page, three new pages, a privacy page and a redesigned MARCIA eBook.';
+  var TITLE = 'PREVIEW of the next website update (not on cozaint.com yet). December 30: new menu, new home page headline, new MARCIA page, product logos moved, three new pages, a privacy page and a redesigned MARCIA eBook.';
   var CHANGES = [
     ['Home', 'index.html'], ['MARCIA', 'marcia.html'], ['Which one do I need?', 'choose.html'], ['Proof', 'proof.html'],
     ['How we protect your video', 'protect.html'], ['Privacy', 'privacy.html'], ['Intersec', 'intersec/index.html'],
-    ['MARCIA eBook', 'assets/marcia-ebook.pdf'], ['ALICE1', 'alice1.html'], ['askALICE', 'askalice.html'],
+    ['MARCIA eBook', 'assets/marcia-ebook.pdf'], ['ALICE1', 'alice1.html'], ['askALICE', 'askalice.html'], ['BOBBY', 'bobby.html'], ['BOBBY Tower', 'bobbytower.html'], ['BOBBY-W', 'bobbyw.html'], ['BOBBY-M', 'bobbym.html'],
     ['FAQs', 'faq.html'], ['Downloads', 'downloads.html'], ['About', 'about.html'], ['Testimonials', 'testimonials.html']
   ];
   var base = location.pathname.replace(/[^\/]*$/, '').replace(/\/intersec\/$/, '/');

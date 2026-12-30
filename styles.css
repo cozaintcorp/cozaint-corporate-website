@@ -1535,3 +1535,15 @@ body.vs-open { overflow: hidden; }
 .privacy-note{margin:12px 0 0;font-size:14px;color:var(--grey-600);text-align:center}
 .privacy-note a{text-decoration:underline;font-weight:600}
 .footer-legal a{color:inherit;text-decoration:underline}
+
+/* Other product pages: the logo sits above the headline, like the MARCIA page */
+.product-hero .hero-inner{align-items:center;padding-top:64px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.product-hero .hero-media,.product-hero .ask-video,.product-hero .bf-hero-trio{margin:0;width:100%}
+.product-mark{border-radius:6px;overflow:hidden;margin:0 0 22px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.product-mark.askalice-badge{width:min(250px,62vw);padding:9px 13px}
+.product-mark.bobby-badge{width:min(210px,54vw);padding:7px 12px}
+.product-mark.bobby-badge .bobby-lockup{width:100%}
+.product-mark.alice1-badge{position:relative;width:min(190px,50vw);aspect-ratio:3.11;background:#333133}
+.product-mark.alice1-badge video{position:absolute;width:143%;max-width:none;height:auto;left:-21.4%;top:50%;transform:translateY(-50%);display:block}
+.mark-row{display:flex;align-items:center;gap:16px;margin:0 0 22px}.mark-row .product-mark{margin:0;flex:none}
+.mark-model{color:var(--mint);font-weight:800;font-size:clamp(20px,2vw,26px);line-height:1.1}
